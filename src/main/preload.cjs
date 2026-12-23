@@ -6,7 +6,12 @@ const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 
 contextBridge.exposeInMainWorld('trilho', {
   loadData: call('data:load'),
-  saveData: call('data:save'),
+  // Operação pequena no banco: db('saveNote', [lessonId, texto]).
+  db: (op, args = []) => ipcRenderer.invoke('db:op', op, args),
+  startupNotice: call('app:startup-notice'),
+  exportCopy: call('backup:export'),
+  pickCopy: call('backup:pick'),
+  restoreCopy: call('backup:restore'),
   keyStatus: call('key:status'),
   setKey: call('key:set'),
   clearKey: call('key:clear'),
