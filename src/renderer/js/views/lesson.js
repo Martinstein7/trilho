@@ -35,7 +35,20 @@ export function render({ boardId, lessonId, quick = false }) {
     materialList,
     h('div', { class: 'stack-sm' },
       h('button', { class: 'btn small', onclick: () => addMaterialDialog(board, lesson, renderMaterials) }, icon('plus'), 'Adicionar material'),
-      h('button', { class: 'btn small ghost', onclick: () => openYouTubeSearch(lesson.title) }, icon('search'), 'Buscar no YouTube')));
+      h('button', { class: 'btn small ghost', onclick: () => openYouTubeSearch(lesson.title) }, icon('search'), 'Buscar no YouTube'),
+      h('button', { class: 'btn small ghost', onclick: async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.lastChild.textContent = 'Buscando…';
+        try {
+          const { searchMore, rankMaterials } = await import('../flows.js');
+          const n = await searchMore(board, lesson);
+          if (n) { await rankMaterials(board, lesson); toast(`Materiais novos: ${n}.`); }
+        } catch (err) { showAiError(err); }
+        btn.disabled = false;
+        btn.lastChild.textContent = 'Buscar materiais com IA';
+        renderMaterials();
+      } }, icon('spark'), h('span', {}, 'Buscar materiais com IA'))));
 
   // ---------- Direita: anotações e dúvidas ----------
   const right = notesAndChat(board, lesson);
@@ -217,7 +230,7 @@ export function render({ boardId, lessonId, quick = false }) {
   applyPareto();
 
   if (quick && !activeSession()) startSession({ boardId, lessonId, technique: 'pareto', minutes: 10 });
-  if (!lesson.content && !lesson.preparing) queueMicrotask(() => window.trilho.keyStatus().then((k) => k.hasKey && prepare()));
+  if (!lesson.content) queueMicrotask(() => window.trilho.keyStatus().then((k) => k.hasKey && prepare()));
 
   return {
     node: root,
