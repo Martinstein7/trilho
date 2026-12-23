@@ -55,6 +55,7 @@ export function render({ boardId, lessonId, quick = false }) {
 
   // ---------- Topo da aula ----------
   const sessionBtn = h('button', { class: 'btn line', onclick: () => askSession({ boardId, lessonId, minutes: board.minutesPerSession, color: board.color }) }, icon('play'), 'Começar sessão');
+  const closeBtn = h('button', { class: 'btn primary', onclick: () => go('closing', { boardId, lessonId }) }, 'Fechar aula', icon('arrow'));
   const head = h('header', { class: 'lesson-head' },
     h('div', { class: 'lesson-crumbs' },
       h('button', { class: 'link-btn', onclick: () => go('board', { boardId }) }, `Linha ${board.title}`),
@@ -66,7 +67,7 @@ export function render({ boardId, lessonId, quick = false }) {
       h('h1', {}, lesson.title),
       h('div', { class: 'row' },
         sessionBtn,
-        h('button', { class: 'btn primary', onclick: () => go('closing', { boardId, lessonId }) }, 'Fechar aula', icon('arrow')))));
+        closeBtn)));
 
   root.append(head, h('div', { class: 'lesson-body' }, left, center, right));
 
@@ -219,6 +220,8 @@ export function render({ boardId, lessonId, quick = false }) {
     const s = sessionFor(lesson.id);
     root.classList.toggle('pareto', s?.technique === 'pareto');
     sessionBtn.hidden = !!s;
+    // Durante a sessão, "Fechar a aula" fica só na barra da sessão.
+    closeBtn.hidden = !!s;
   };
   const onSession = () => applyPareto();
   const onOpenUrl = (e) => openMaterial({ type: guessType(e.detail.url), url: e.detail.url, title: e.detail.title || e.detail.url });
