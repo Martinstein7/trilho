@@ -1,0 +1,17 @@
+// Ponte mínima entre a interface e o processo principal.
+// A interface não tem acesso a Node; só chama estas funções.
+const { contextBridge, ipcRenderer } = require('electron');
+
+const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
+
+contextBridge.exposeInMainWorld('trilho', {
+  loadData: call('data:load'),
+  saveData: call('data:save'),
+  keyStatus: call('key:status'),
+  setKey: call('key:set'),
+  clearKey: call('key:clear'),
+  pickPdf: call('file:pick-pdf'),
+  notify: call('app:notify'),
+  openExternal: call('app:open-external'),
+  ai: call('ai:run'),
+});
