@@ -3,7 +3,8 @@
 import { h, clear, lineStyle } from './ui.js';
 import { reviewCard } from './core/srs.js';
 import { toDay } from './core/dates.js';
-import { state, save } from './state.js';
+import { state, changed } from './state.js';
+import { db } from './db.js';
 
 const RATING_LABEL = { errei: 'Errei', lembrei: 'Lembrei', facil: 'Fácil' };
 
@@ -38,7 +39,8 @@ export function cardTrainer(cards, { onFinish, color } = {}) {
       const updated = reviewCard(card, rating, toDay());
       const i = state.data.cards.findIndex((c) => c.id === card.id);
       if (i >= 0) state.data.cards[i] = updated;
-      save();
+      db.reviewCard(updated, rating);
+      changed();
       // Errou: o cartão volta no fim desta rodada também.
       if (rating === 'errei') { queue.push(updated); total += 1; }
       doneCount += 1;
