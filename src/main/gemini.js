@@ -91,9 +91,10 @@ export class Gemini {
     throw sawQuota ? err('quota') : last;
   }
 
-  async text(models, { system, prompt, history, temperature = 0.7, tools }) {
+  // parts: anexos extras (ex.: PDFs em inlineData) que vão antes do texto do pedido.
+  async text(models, { system, prompt, history, temperature = 0.7, tools, parts = [] }) {
     const body = {
-      contents: history || [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: history || [{ role: 'user', parts: [...parts, { text: prompt }] }],
       generationConfig: { temperature },
     };
     if (system) body.systemInstruction = { parts: [{ text: system }] };
@@ -102,9 +103,9 @@ export class Gemini {
     return { text: extractText(data), data, model };
   }
 
-  async json(models, { system, prompt, schema, temperature = 0.6 }) {
+  async json(models, { system, prompt, schema, temperature = 0.6, parts = [] }) {
     const body = {
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: [{ role: 'user', parts: [...parts, { text: prompt }] }],
       generationConfig: { temperature, responseMimeType: 'application/json', responseSchema: schema },
     };
     if (system) body.systemInstruction = { parts: [{ text: system }] };

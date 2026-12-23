@@ -80,3 +80,11 @@ test('classifyError e toJsonSchema', () => {
   assert.equal(classifyError(500, {}).next.code, 'unavailable');
   assert.deepEqual(toJsonSchema({ type: 'ARRAY', items: { type: 'STRING' } }), { type: 'array', items: { type: 'string' } });
 });
+
+test('anexos (PDF em inlineData) vão antes do texto do pedido', async () => {
+  const f = fakeFetch([ok('{"a": 3}')]);
+  const g = new Gemini({ getKey: () => 'k', fetchImpl: f });
+  const pdf = { inlineData: { mimeType: 'application/pdf', data: 'JVBERg==' } };
+  await g.json(['a'], { prompt: 'tarefa', schema: { type: 'OBJECT', properties: { a: { type: 'INTEGER' } } }, parts: [pdf] });
+  assert.deepEqual(f.calls[0].body.contents[0].parts, [pdf, { text: 'tarefa' }]);
+});
