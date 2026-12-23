@@ -7,7 +7,10 @@ import { startServer } from './server.js';
 import { JsonStore } from './store.js';
 import { KeyVault } from './keys.js';
 import { SAMPLE_BOARD } from './sample-board.js';
-import { buildBoard, defaultData, uid } from '../renderer/js/core/model.js';
+import { buildBoard, defaultData, uid, DEFAULT_SETTINGS } from '../renderer/js/core/model.js';
+import { Gemini } from './gemini.js';
+import { createAiRunner } from './aitasks.js';
+import { createSearch } from './materials.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RENDERER = path.join(here, '..', 'renderer');
@@ -22,6 +25,7 @@ let origin = '';
 let store;
 let vault;
 let filesDir;
+let runAi;
 
 function firstRunData() {
   const data = defaultData();
@@ -67,6 +71,21 @@ function hardenWebContents() {
   });
 }
 
+// IA: a chave só é lida aqui, no processo principal.
+async function setupAi() {
+  const settings = () => ({ ...DEFAULT_SETTINGS, ...(store.load().settings || {}) });
+  let gemini = new Gemini({ getKey: () => vault.get() });
+  let verifier;
+  if (process.env.TRILHO_FAKE_AI) {
+    // Só em testes automáticos: respostas falsas, sem rede.
+    const fake = await import('../../tests/e2e/fake-gemini.js');
+    gemini = fake.fakeGemini();
+    verifier = fake.fakeVerifier();
+  }
+  const searchMaterials = createSearch({ gemini, settings, verifier });
+  return createAiRunner({ gemini, settings, searchMaterials });
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1360,
@@ -109,6 +128,8 @@ function registerIpc() {
   handle('key:set', (key) => vault.set(key));
   handle('key:clear', () => vault.clear());
 
+  handle('ai:run', (task, payload) => runAi(String(task), payload));
+
   handle('file:pick-pdf', async () => {
     const r = await dialog.showOpenDialog(win, {
       title: 'Escolha um PDF',
@@ -138,6 +159,7 @@ app.whenReady().then(async () => {
   fs.mkdirSync(filesDir, { recursive: true });
   store = new JsonStore(path.join(userData, 'trilho-dados.json'), { boards: null });
   vault = new KeyVault(path.join(userData, 'chave.bin'));
+  runAi = await setupAi();
 
   const { port } = await startServer({ '/': RENDERER, '/arquivos/': filesDir });
   origin = `http://localhost:${port}`;
