@@ -4,10 +4,10 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './server.js';
-import { JsonStore } from './store.js';
+import { createDataService } from './db/service.js';
 import { KeyVault } from './keys.js';
 import { SAMPLE_BOARD } from './sample-board.js';
-import { buildBoard, defaultData, uid, DEFAULT_SETTINGS } from '../renderer/js/core/model.js';
+import { buildBoard, uid, DEFAULT_SETTINGS } from '../renderer/js/core/model.js';
 import { Gemini } from './gemini.js';
 import { createAiRunner } from './aitasks.js';
 import { createSearch } from './materials.js';
@@ -22,19 +22,11 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
 let origin = '';
-let store;
+let data;
+let startupNotice = null;
 let vault;
 let filesDir;
 let runAi;
-
-function firstRunData() {
-  const data = defaultData();
-  const { board, cards } = buildBoard(SAMPLE_BOARD);
-  data.boards.push(board);
-  data.cards.push(...cards);
-  data.lastBoardId = board.id;
-  return data;
-}
 
 function isHttp(url) {
   return /^https?:\/\//i.test(url);
@@ -73,7 +65,7 @@ function hardenWebContents() {
 
 // IA: a chave só é lida aqui, no processo principal.
 async function setupAi() {
-  const settings = () => ({ ...DEFAULT_SETTINGS, ...(store.load().settings || {}) });
+  const settings = () => ({ ...DEFAULT_SETTINGS, ...data.getSettings() });
   let gemini = new Gemini({ getKey: () => vault.get() });
   let verifier;
   if (process.env.TRILHO_FAKE_AI && !app.isPackaged) {
@@ -141,12 +133,34 @@ function registerIpc() {
       return fn(...args);
     });
 
-  handle('data:load', () => {
-    const data = store.load();
-    if (!data.boards) return firstRunData();
-    return data;
+  handle('data:load', () => data.loadAll());
+  // Operações pequenas: cada mudança grava só o que mudou.
+  handle('db:op', (op, args) => data.run(String(op), args));
+  handle('app:startup-notice', () => { const n = startupNotice; startupNotice = null; return n; });
+
+  handle('backup:export', async () => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    const r = await dialog.showSaveDialog(win, { title: 'Exportar cópia', defaultPath: `trilho-copia-${stamp}.db`, filters: [{ name: 'Cópia do Trilho', extensions: ['db'] }] });
+    if (r.canceled || !r.filePath) return null;
+    await data.exportCopy(r.filePath);
+    return { file: r.filePath };
   });
-  handle('data:save', (data) => store.save(data));
+  // Só restaura um arquivo que acabou de ser escolhido e validado em backup:pick.
+  let picked = null;
+  handle('backup:pick', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Escolha a cópia para restaurar', filters: [{ name: 'Cópia do Trilho', extensions: ['db'] }], properties: ['openFile'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const check = data.validateCopy(r.filePaths[0]);
+    picked = check.ok ? r.filePaths[0] : null;
+    return { name: path.basename(r.filePaths[0]), ...check };
+  });
+  handle('backup:restore', async () => {
+    if (!picked) throw new Error('Escolha a cópia antes de restaurar.');
+    const src = picked;
+    picked = null;
+    const out = await data.restoreCopy(src);
+    return { boards: out.boards, safety: path.basename(out.safety) };
+  });
 
   handle('key:status', () => vault.status());
   handle('key:set', (key) => vault.set(key));
@@ -181,7 +195,24 @@ app.whenReady().then(async () => {
   const userData = app.getPath('userData');
   filesDir = path.join(userData, 'arquivos');
   fs.mkdirSync(filesDir, { recursive: true });
-  store = new JsonStore(path.join(userData, 'trilho-dados.json'), { boards: null });
+  data = createDataService({ userData, sampleBoard: SAMPLE_BOARD, buildBoard });
+  try {
+    startupNotice = data.init();
+  } catch (e) {
+    dialog.showErrorBox('Trilho', `Não foi possível abrir o banco de dados: ${e.message}`);
+    app.quit();
+    return;
+  }
+  if (startupNotice?.kind === 'import-failed') {
+    const choice = dialog.showMessageBoxSync({ type: 'warning', title: 'Trilho', message: 'A migração dos dados falhou', detail: startupNotice.message, buttons: ['Fechar o Trilho', 'Continuar sem os dados antigos'], defaultId: 0, cancelId: 0 });
+    if (choice === 0) {
+      data.close();
+      app.quit();
+      return;
+    }
+    data.seedSample();
+  }
+  data.dailyBackup();
   vault = new KeyVault(path.join(userData, 'chave.bin'));
   runAi = await setupAi();
 
@@ -205,3 +236,4 @@ app.on('second-instance', () => {
 });
 
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => data?.close());
