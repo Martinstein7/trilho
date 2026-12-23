@@ -1,0 +1,907 @@
+{
+  "version": 1,
+  "settings": {
+    "theme": "light",
+    "passThreshold": 75,
+    "pomodoro": {
+      "focus": 25,
+      "pause": 5,
+      "cycles": 4
+    },
+    "textModels": [
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite"
+    ],
+    "searchModels": [
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite"
+    ]
+  },
+  "boards": [
+    {
+      "id": "b_1178e6a8f41b",
+      "title": "Como a memória funciona",
+      "level": "iniciante",
+      "goal": "Estudar qualquer assunto lembrando mais e esquecendo menos",
+      "minutesPerSession": 25,
+      "color": "#D7263D",
+      "sample": true,
+      "createdAt": "2026-12-23T19:07:11.501Z",
+      "lessons": [
+        {
+          "id": "l_6bd7260e0bb6",
+          "title": "A curva do esquecimento",
+          "objective": "Entender por que esquecemos rápido e o que muda essa curva.",
+          "keyPoints": [
+            "Sem revisão, a maior parte do que aprendemos some nos primeiros dias.",
+            "Ebbinghaus mediu o esquecimento estudando sílabas sem sentido.",
+            "Cada revisão bem-sucedida deixa a curva mais lenta.",
+            "Conteúdo com significado é esquecido mais devagar que conteúdo decorado."
+          ],
+          "content": "## Por que esquecemos\n\nNo fim do século XIX, o psicólogo alemão **Hermann Ebbinghaus** decorou listas de sílabas sem sentido (como \"DAX\" e \"BOK\") e mediu quanto lembrava depois de horas e dias. O resultado ficou conhecido como **curva do esquecimento**: a lembrança cai rápido logo depois do estudo e depois se estabiliza num nível baixo.\n\nEm números aproximados, sem nenhuma revisão:\n\n- depois de 20 minutos, cerca de 40% já tinha sumido;\n- depois de um dia, mais da metade;\n- depois de uma semana, sobrava uma fração pequena.\n\nOs números exatos variam com a pessoa e o conteúdo. O formato da curva é o que importa: **a queda maior acontece cedo**.\n\n## O que deixa a curva mais lenta\n\n1. **Revisar.** Cada vez que você lembra de algo com esforço, a curva seguinte cai mais devagar. É a base da revisão espaçada.\n2. **Dar significado.** Ligar a ideia nova a algo que você já sabe ajuda muito. Sílabas sem sentido são o pior caso possível.\n3. **Dormir bem.** O sono ajuda a consolidar o que foi estudado no dia.\n\n## Na prática\n\nEm vez de estudar 3 horas seguidas uma vez, é melhor estudar 1 hora e revisar rapidamente no dia seguinte, depois de alguns dias e depois de uma ou duas semanas. O Trilho faz isso por você com os flashcards.",
+          "materials": [
+            {
+              "id": "m_958624b85478",
+              "type": "article",
+              "title": "Hermann Ebbinghaus (Wikipédia)",
+              "url": "https://pt.wikipedia.org/wiki/Hermann_Ebbinghaus",
+              "text": "",
+              "file": "",
+              "note": "Quem foi o pesquisador e como ele fez os experimentos.",
+              "starter": true,
+              "reason": "Curto e em português: dá o contexto antes de qualquer detalhe.",
+              "source": "ai"
+            },
+            {
+              "id": "m_23d957912c68",
+              "type": "article",
+              "title": "Forgetting curve (Wikipedia, inglês)",
+              "url": "https://en.wikipedia.org/wiki/Forgetting_curve",
+              "text": "",
+              "file": "",
+              "note": "Mais detalhes sobre a curva e sua fórmula aproximada.",
+              "starter": false,
+              "reason": "",
+              "source": "ai"
+            }
+          ],
+          "quiz": [
+            {
+              "question": "O que a curva do esquecimento mostra?",
+              "options": [
+                "Que esquecemos de forma constante, todo dia igual",
+                "Que a lembrança cai rápido logo após o estudo e depois se estabiliza",
+                "Que só esquecemos depois de um mês",
+                "Que nunca esquecemos o que lemos uma vez"
+              ],
+              "answer": 1,
+              "explanation": "A queda maior acontece nas primeiras horas e dias. Depois a curva fica mais plana.",
+              "point": "Sem revisão, a maior parte do que aprendemos some nos primeiros dias."
+            },
+            {
+              "question": "Que material Ebbinghaus usou nos experimentos?",
+              "options": [
+                "Poemas famosos",
+                "Listas de compras",
+                "Sílabas sem sentido",
+                "Fórmulas matemáticas"
+              ],
+              "answer": 2,
+              "explanation": "Ele usou sílabas sem sentido para medir a memória sem a ajuda do significado.",
+              "point": "Ebbinghaus mediu o esquecimento estudando sílabas sem sentido."
+            },
+            {
+              "question": "Por que sílabas sem sentido são \"o pior caso\"?",
+              "options": [
+                "Porque são longas demais",
+                "Porque não se ligam a nada que você já sabe",
+                "Porque são em alemão",
+                "Porque têm sons parecidos"
+              ],
+              "answer": 1,
+              "explanation": "Sem significado não há onde \"pendurar\" a informação nova, então ela se perde mais rápido.",
+              "point": "Conteúdo com significado é esquecido mais devagar que conteúdo decorado."
+            },
+            {
+              "question": "O que acontece com a curva depois de uma revisão bem-sucedida?",
+              "options": [
+                "Ela cai mais rápido",
+                "Ela fica igual",
+                "Ela cai mais devagar",
+                "Ela desaparece para sempre"
+              ],
+              "answer": 2,
+              "explanation": "Cada lembrança com esforço fortalece a memória e deixa a próxima queda mais lenta.",
+              "point": "Cada revisão bem-sucedida deixa a curva mais lenta."
+            },
+            {
+              "question": "Quando ocorre a maior perda de memória, sem revisão?",
+              "options": [
+                "Logo após o estudo",
+                "Depois de um ano",
+                "Só durante o sono",
+                "Exatamente no sétimo dia"
+              ],
+              "answer": 0,
+              "explanation": "A queda é mais íngreme logo no início.",
+              "point": "Sem revisão, a maior parte do que aprendemos some nos primeiros dias."
+            },
+            {
+              "question": "Qual plano tende a gerar mais lembrança daqui a um mês?",
+              "options": [
+                "3 horas seguidas uma vez",
+                "1 hora hoje e revisões curtas nos dias seguintes",
+                "Ler o resumo uma vez na véspera",
+                "Reler o material três vezes no mesmo dia"
+              ],
+              "answer": 1,
+              "explanation": "Revisões espaçadas achatam a curva várias vezes.",
+              "point": "Cada revisão bem-sucedida deixa a curva mais lenta."
+            },
+            {
+              "question": "Além de revisar, o que ajuda a lembrar mais?",
+              "options": [
+                "Estudar sempre com música alta",
+                "Ligar a ideia nova ao que você já sabe",
+                "Evitar dormir depois de estudar",
+                "Ler mais rápido"
+              ],
+              "answer": 1,
+              "explanation": "Dar significado cria conexões com memórias que já existem.",
+              "point": "Conteúdo com significado é esquecido mais devagar que conteúdo decorado."
+            }
+          ],
+          "notes": "Anotação antiga da versão 0.1 com acentuação: memória, revisão.",
+          "chat": [
+            {
+              "role": "user",
+              "text": "O que é a curva?"
+            },
+            {
+              "role": "model",
+              "text": "É a queda da lembrança com o tempo."
+            }
+          ],
+          "attempts": [
+            {
+              "kind": "quiz",
+              "percent": 86,
+              "passed": true,
+              "forced": false,
+              "date": "2026-12-01T12:00:00.000Z"
+            }
+          ],
+          "reinforcement": null,
+          "done": true,
+          "bestPercent": 86
+        },
+        {
+          "id": "l_e11afaffe75c",
+          "title": "Recuperação ativa",
+          "objective": "Trocar a releitura por testes que obrigam o cérebro a buscar a resposta.",
+          "keyPoints": [
+            "Tentar lembrar fortalece mais a memória do que reler.",
+            "Errar uma tentativa e ver a correção também ajuda a aprender.",
+            "Releitura dá sensação de domínio, mas engana."
+          ],
+          "content": "## Testar é estudar\n\nO **efeito de teste** (ou recuperação ativa) é um dos resultados mais sólidos da psicologia cognitiva: **tentar lembrar** uma informação fortalece a memória mais do que estudá-la de novo pelo mesmo tempo.\n\nEm um experimento clássico, um grupo leu um texto quatro vezes; outro leu uma vez e tentou escrever tudo de memória três vezes. Uma semana depois, o segundo grupo lembrava bem mais, embora achasse que tinha aprendido menos.\n\n## A armadilha da releitura\n\nReler dá uma sensação boa: o texto parece familiar e você acha que sabe. Isso se chama **ilusão de fluência**. Reconhecer não é o mesmo que lembrar.\n\n## Como aplicar\n\n- Feche o material e escreva o que lembra.\n- Responda perguntas antes de olhar a resposta.\n- Use flashcards: leia a frente, **responda em voz alta ou mentalmente**, só depois vire.\n- Errou? Ótimo: ver a correção logo depois de errar também fixa a resposta certa.",
+          "materials": [
+            {
+              "id": "m_e8d11cf6f7ba",
+              "type": "article",
+              "title": "Testing effect (Wikipedia, inglês)",
+              "url": "https://en.wikipedia.org/wiki/Testing_effect",
+              "text": "",
+              "file": "",
+              "note": "Resumo das pesquisas sobre o efeito de teste.",
+              "starter": true,
+              "reason": "Explica o efeito e os principais experimentos em poucos parágrafos.",
+              "source": "ai"
+            }
+          ],
+          "quiz": [
+            {
+              "question": "O que é recuperação ativa?",
+              "options": [
+                "Reler o texto marcando com caneta",
+                "Tentar lembrar a informação sem olhar",
+                "Ouvir a aula em velocidade 2x",
+                "Copiar o resumo de outra pessoa"
+              ],
+              "answer": 1,
+              "explanation": "É o esforço de buscar a resposta na memória.",
+              "point": "Tentar lembrar fortalece mais a memória do que reler."
+            },
+            {
+              "question": "No experimento clássico, qual grupo lembrou mais depois de uma semana?",
+              "options": [
+                "O que releu quatro vezes",
+                "O que leu uma vez e tentou lembrar três vezes",
+                "Os dois lembraram igual",
+                "Nenhum lembrou nada"
+              ],
+              "answer": 1,
+              "explanation": "Quem praticou lembrar se saiu melhor, apesar de achar que tinha aprendido menos.",
+              "point": "Tentar lembrar fortalece mais a memória do que reler."
+            },
+            {
+              "question": "O que é ilusão de fluência?",
+              "options": [
+                "Falar uma língua estrangeira sem sotaque",
+                "Achar que sabe porque o texto parece familiar",
+                "Ler muito rápido",
+                "Esquecer tudo de uma vez"
+              ],
+              "answer": 1,
+              "explanation": "Reconhecer o texto não significa conseguir lembrar dele sozinho.",
+              "point": "Releitura dá sensação de domínio, mas engana."
+            },
+            {
+              "question": "Errar uma pergunta de treino é...",
+              "options": [
+                "Perda de tempo",
+                "Útil, se você vê a correção logo depois",
+                "Sinal de que deve parar de estudar",
+                "Algo que apaga a memória"
+              ],
+              "answer": 1,
+              "explanation": "O erro seguido de correção também fixa a resposta certa.",
+              "point": "Errar uma tentativa e ver a correção também ajuda a aprender."
+            },
+            {
+              "question": "Qual é o jeito certo de usar um flashcard?",
+              "options": [
+                "Virar logo e ler as duas faces",
+                "Responder antes de virar",
+                "Ler só a frente",
+                "Copiar o cartão várias vezes"
+              ],
+              "answer": 1,
+              "explanation": "O ganho vem do esforço de responder antes de ver.",
+              "point": "Tentar lembrar fortalece mais a memória do que reler."
+            },
+            {
+              "question": "Por que a releitura parece eficiente?",
+              "options": [
+                "Porque é eficiente de verdade",
+                "Porque o texto fica familiar e dá sensação de domínio",
+                "Porque cansa mais",
+                "Porque usa mais tempo"
+              ],
+              "answer": 1,
+              "explanation": "A familiaridade engana: parece que você sabe.",
+              "point": "Releitura dá sensação de domínio, mas engana."
+            },
+            {
+              "question": "Qual atividade é recuperação ativa?",
+              "options": [
+                "Grifar o livro",
+                "Assistir ao vídeo de novo",
+                "Escrever tudo o que lembra com o material fechado",
+                "Organizar as anotações por cor"
+              ],
+              "answer": 2,
+              "explanation": "Escrever de memória obriga a buscar a informação.",
+              "point": "Tentar lembrar fortalece mais a memória do que reler."
+            }
+          ],
+          "notes": "",
+          "chat": [],
+          "attempts": [],
+          "reinforcement": {
+            "content": "Reforço antigo",
+            "points": [
+              "testar-se"
+            ],
+            "materials": [],
+            "createdAt": "2026-12-02T10:00:00.000Z",
+            "dismissed": false
+          },
+          "done": false
+        },
+        {
+          "id": "l_f99acc6a3190",
+          "title": "Repetição espaçada",
+          "objective": "Saber quando revisar para gastar menos tempo e lembrar por mais tempo.",
+          "keyPoints": [
+            "Revisar em intervalos crescentes é mais eficiente que revisar tudo junto.",
+            "O melhor momento de revisar é quando você está quase esquecendo.",
+            "Cartões difíceis voltam antes; fáceis, bem depois."
+          ],
+          "content": "## Espaçar em vez de amontoar\n\nEstudar o mesmo conteúdo várias vezes **no mesmo dia** (o famoso \"virar a noite\") funciona para a prova de amanhã, mas some rápido. Distribuir as mesmas revisões **ao longo de dias e semanas** gera uma memória muito mais duradoura. Isso é o **efeito de espaçamento**.\n\n## Intervalos que crescem\n\nA ideia é revisar logo antes de esquecer. Cada revisão bem-sucedida permite esperar mais até a próxima:\n\n| Revisão | Quando |\n|---|---|\n| 1ª | 1 dia depois |\n| 2ª | 3 dias depois |\n| 3ª | cerca de 1 semana depois |\n| 4ª | 2 a 3 semanas depois |\n\n## Como o Trilho faz\n\nAo revisar um cartão, você escolhe:\n\n- **Errei**: o cartão volta amanhã.\n- **Lembrei**: o intervalo cresce.\n- **Fácil**: o intervalo cresce ainda mais.\n\nAssim você gasta tempo só com o que está quase esquecendo. O sistema de caixas de Leitner, feito com cartões de papel, segue a mesma lógica.",
+          "materials": [
+            {
+              "id": "m_42f31ee04572",
+              "type": "article",
+              "title": "Repetição espaçada (Wikipédia)",
+              "url": "https://pt.wikipedia.org/wiki/Repeti%C3%A7%C3%A3o_espa%C3%A7ada",
+              "text": "",
+              "file": "",
+              "note": "Visão geral em português.",
+              "starter": true,
+              "reason": "Em português e direto ao ponto.",
+              "source": "ai"
+            },
+            {
+              "id": "m_13a4af63926a",
+              "type": "article",
+              "title": "Leitner system (Wikipedia, inglês)",
+              "url": "https://en.wikipedia.org/wiki/Leitner_system",
+              "text": "",
+              "file": "",
+              "note": "Como fazer repetição espaçada com caixas de cartões de papel.",
+              "starter": false,
+              "reason": "",
+              "source": "ai"
+            }
+          ],
+          "quiz": [
+            {
+              "question": "O que é o efeito de espaçamento?",
+              "options": [
+                "Estudar em salas grandes",
+                "Lembrar mais quando as revisões são distribuídas no tempo",
+                "Deixar espaços em branco nas anotações",
+                "Estudar só nos fins de semana"
+              ],
+              "answer": 1,
+              "explanation": "As mesmas revisões, espalhadas em dias, geram memória mais duradoura.",
+              "point": "Revisar em intervalos crescentes é mais eficiente que revisar tudo junto."
+            },
+            {
+              "question": "Qual é o melhor momento para revisar?",
+              "options": [
+                "Logo depois de estudar, várias vezes seguidas",
+                "Quando você está quase esquecendo",
+                "Só na véspera da prova",
+                "Nunca, basta estudar uma vez"
+              ],
+              "answer": 1,
+              "explanation": "Lembrar com algum esforço fortalece mais.",
+              "point": "O melhor momento de revisar é quando você está quase esquecendo."
+            },
+            {
+              "question": "No Trilho, o que acontece quando você marca \"Errei\"?",
+              "options": [
+                "O cartão é apagado",
+                "O cartão volta amanhã",
+                "O cartão volta daqui a um mês",
+                "Nada muda"
+              ],
+              "answer": 1,
+              "explanation": "Cartões errados voltam logo para você reforçar.",
+              "point": "Cartões difíceis voltam antes; fáceis, bem depois."
+            },
+            {
+              "question": "E quando marca \"Fácil\"?",
+              "options": [
+                "O intervalo até a próxima revisão cresce mais",
+                "O cartão volta em 5 minutos",
+                "O cartão volta amanhã",
+                "O intervalo diminui"
+              ],
+              "answer": 0,
+              "explanation": "Se está fácil, você pode esperar mais.",
+              "point": "Cartões difíceis voltam antes; fáceis, bem depois."
+            },
+            {
+              "question": "\"Virar a noite\" estudando costuma...",
+              "options": [
+                "Gerar memória de longo prazo",
+                "Funcionar para o dia seguinte e sumir rápido",
+                "Ser a técnica mais eficiente",
+                "Não ter efeito nenhum"
+              ],
+              "answer": 1,
+              "explanation": "Amontoar funciona no curtíssimo prazo, mas a memória não dura.",
+              "point": "Revisar em intervalos crescentes é mais eficiente que revisar tudo junto."
+            },
+            {
+              "question": "Por que os intervalos crescem a cada acerto?",
+              "options": [
+                "Para economizar papel",
+                "Porque a memória fica mais estável a cada revisão",
+                "Porque o app fica lento",
+                "Para você esquecer de propósito"
+              ],
+              "answer": 1,
+              "explanation": "Cada revisão achata a curva, então dá para esperar mais.",
+              "point": "O melhor momento de revisar é quando você está quase esquecendo."
+            },
+            {
+              "question": "O sistema de Leitner usa...",
+              "options": [
+                "Caixas de cartões de papel",
+                "Vídeos curtos",
+                "Música clássica",
+                "Mapas mentais"
+              ],
+              "answer": 0,
+              "explanation": "Cartões acertados vão para caixas revisadas com menos frequência.",
+              "point": "Revisar em intervalos crescentes é mais eficiente que revisar tudo junto."
+            }
+          ],
+          "notes": "",
+          "chat": [],
+          "attempts": [],
+          "reinforcement": null,
+          "done": false
+        },
+        {
+          "id": "l_12c3bfed3439",
+          "title": "Intercalação e variedade",
+          "objective": "Misturar tipos de problema para aprender a escolher a estratégia certa.",
+          "keyPoints": [
+            "Intercalar é misturar tipos de exercício em vez de fazer um tipo por vez.",
+            "Parece mais difícil durante o treino, mas rende mais na prova.",
+            "Ajuda a perceber qual método usar em cada situação."
+          ],
+          "content": "## Blocos x mistura\n\nTreinar **em blocos** é fazer 20 exercícios do tipo A, depois 20 do tipo B. Treinar **intercalado** é misturar A, B e C na mesma sessão.\n\nDurante o treino, os blocos parecem melhores: você \"pega o jeito\" e acerta em sequência. Mas nos testes posteriores, quem intercalou costuma se sair melhor.\n\n## Por que funciona\n\nNa prova, os problemas não vêm com etiqueta dizendo qual método usar. Intercalar obriga você a **identificar o tipo de problema** antes de resolver, que é justamente a habilidade cobrada.\n\n## Dificuldade desejável\n\nIntercalação é uma **dificuldade desejável**: algo que deixa o estudo mais trabalhoso agora, mas melhora o resultado depois. Espaçar revisões e testar a si mesmo também entram nessa lista.\n\n## Como aplicar\n\n- Ao revisar matemática ou física, misture capítulos.\n- Ao estudar idiomas, alterne leitura, escuta e escrita.\n- Nos flashcards, deixe os cartões de vários temas juntos.",
+          "materials": [
+            {
+              "id": "m_b8dbd0b961cc",
+              "type": "article",
+              "title": "Desirable difficulty (Wikipedia, inglês)",
+              "url": "https://en.wikipedia.org/wiki/Desirable_difficulty",
+              "text": "",
+              "file": "",
+              "note": "O conceito de dificuldade desejável e exemplos.",
+              "starter": true,
+              "reason": "Liga a intercalação às outras técnicas deste quadro.",
+              "source": "ai"
+            }
+          ],
+          "quiz": [
+            {
+              "question": "O que é treinar de forma intercalada?",
+              "options": [
+                "Fazer um tipo de exercício por vez",
+                "Misturar tipos de exercício na mesma sessão",
+                "Estudar com intervalos de 5 minutos",
+                "Estudar em dupla"
+              ],
+              "answer": 1,
+              "explanation": "Intercalar é misturar tipos diferentes.",
+              "point": "Intercalar é misturar tipos de exercício em vez de fazer um tipo por vez."
+            },
+            {
+              "question": "Durante o treino, a intercalação costuma parecer...",
+              "options": [
+                "Mais fácil",
+                "Mais difícil",
+                "Igual aos blocos",
+                "Impossível"
+              ],
+              "answer": 1,
+              "explanation": "Parece mais difícil, mas rende mais depois.",
+              "point": "Parece mais difícil durante o treino, mas rende mais na prova."
+            },
+            {
+              "question": "Qual habilidade a intercalação treina especialmente?",
+              "options": [
+                "Velocidade de leitura",
+                "Identificar qual método usar em cada problema",
+                "Memorizar números de página",
+                "Escrever com letra bonita"
+              ],
+              "answer": 1,
+              "explanation": "Sem etiqueta, você precisa reconhecer o tipo do problema.",
+              "point": "Ajuda a perceber qual método usar em cada situação."
+            },
+            {
+              "question": "O que é uma dificuldade desejável?",
+              "options": [
+                "Um obstáculo que piora o resultado",
+                "Algo que torna o estudo mais trabalhoso agora e melhora o resultado depois",
+                "Uma prova muito difícil",
+                "Estudar com sono"
+              ],
+              "answer": 1,
+              "explanation": "É esforço que compensa no longo prazo.",
+              "point": "Parece mais difícil durante o treino, mas rende mais na prova."
+            },
+            {
+              "question": "Qual destas também é uma dificuldade desejável?",
+              "options": [
+                "Reler o resumo",
+                "Testar a si mesmo",
+                "Grifar tudo",
+                "Estudar com o celular ao lado"
+              ],
+              "answer": 1,
+              "explanation": "Testar-se exige esforço e fortalece a memória.",
+              "point": "Parece mais difícil durante o treino, mas rende mais na prova."
+            },
+            {
+              "question": "Em blocos, você \"pega o jeito\" porque...",
+              "options": [
+                "Já sabe qual método usar antes de ler o problema",
+                "Os problemas são mais fáceis",
+                "Estuda por mais tempo",
+                "Tem mais sono"
+              ],
+              "answer": 0,
+              "explanation": "Em blocos, o método é sempre o mesmo, então você não treina escolhê-lo.",
+              "point": "Ajuda a perceber qual método usar em cada situação."
+            },
+            {
+              "question": "Como aplicar intercalação nos flashcards?",
+              "options": [
+                "Separar um baralho por tema e revisar um tema por mês",
+                "Deixar cartões de vários temas juntos",
+                "Revisar só os cartões fáceis",
+                "Apagar cartões antigos"
+              ],
+              "answer": 1,
+              "explanation": "Misturar temas treina a recuperação em contextos variados.",
+              "point": "Intercalar é misturar tipos de exercício em vez de fazer um tipo por vez."
+            }
+          ],
+          "notes": "",
+          "chat": [],
+          "attempts": [],
+          "reinforcement": null,
+          "done": false
+        },
+        {
+          "id": "l_00e03f539695",
+          "title": "Sono e consolidação",
+          "objective": "Entender o papel do sono para fixar o que foi estudado.",
+          "keyPoints": [
+            "Durante o sono, o cérebro reorganiza e fortalece memórias do dia.",
+            "Dormir pouco atrapalha tanto aprender quanto lembrar.",
+            "Uma revisão curta antes de dormir pode ajudar."
+          ],
+          "content": "## O cérebro trabalha à noite\n\n**Consolidação** é o processo que transforma uma memória recente e frágil em algo estável. Boa parte dele acontece **durante o sono**: o cérebro \"repassa\" o que foi vivido e aprendido no dia e fortalece essas conexões.\n\n## Dormir pouco custa caro\n\n- **Antes de estudar**: uma noite mal dormida reduz a capacidade de registrar informação nova.\n- **Depois de estudar**: sem sono, a consolidação fica prejudicada e você lembra menos.\n\nTrocar horas de sono por horas de estudo na véspera costuma ser um mau negócio.\n\n## Como aplicar\n\n- Mantenha horários regulares de sono.\n- Faça uma **revisão curta** do dia antes de dormir, como os flashcards pendentes.\n- Cochilos curtos depois de estudar também podem ajudar.",
+          "materials": [
+            {
+              "id": "m_f835f9549fb0",
+              "type": "article",
+              "title": "Sleep and memory (Wikipedia, inglês)",
+              "url": "https://en.wikipedia.org/wiki/Sleep_and_memory",
+              "text": "",
+              "file": "",
+              "note": "Pesquisas sobre a relação entre sono e memória.",
+              "starter": true,
+              "reason": "Reúne as principais pesquisas em um só lugar.",
+              "source": "ai"
+            }
+          ],
+          "quiz": [
+            {
+              "question": "O que é consolidação da memória?",
+              "options": [
+                "Esquecer o que não importa",
+                "Transformar uma memória recente e frágil em algo estável",
+                "Decorar uma lista",
+                "Ler em voz alta"
+              ],
+              "answer": 1,
+              "explanation": "Consolidar é estabilizar a memória.",
+              "point": "Durante o sono, o cérebro reorganiza e fortalece memórias do dia."
+            },
+            {
+              "question": "Quando acontece boa parte da consolidação?",
+              "options": [
+                "Durante o sono",
+                "Durante o café da manhã",
+                "Só durante a prova",
+                "Enquanto relemos o material"
+              ],
+              "answer": 0,
+              "explanation": "O sono é um momento-chave para consolidar.",
+              "point": "Durante o sono, o cérebro reorganiza e fortalece memórias do dia."
+            },
+            {
+              "question": "Dormir mal antes de estudar...",
+              "options": [
+                "Não tem efeito",
+                "Reduz a capacidade de registrar informação nova",
+                "Melhora a concentração",
+                "Só afeta a memória de longo prazo"
+              ],
+              "answer": 1,
+              "explanation": "O cansaço atrapalha a entrada de informação nova.",
+              "point": "Dormir pouco atrapalha tanto aprender quanto lembrar."
+            },
+            {
+              "question": "Virar a noite estudando na véspera da prova costuma...",
+              "options": [
+                "Ser a melhor estratégia",
+                "Prejudicar a consolidação e a lembrança",
+                "Não fazer diferença",
+                "Dobrar a memória"
+              ],
+              "answer": 1,
+              "explanation": "Sem sono, você consolida menos e rende pior.",
+              "point": "Dormir pouco atrapalha tanto aprender quanto lembrar."
+            },
+            {
+              "question": "O que é uma boa prática antes de dormir?",
+              "options": [
+                "Estudar um assunto totalmente novo por 3 horas",
+                "Fazer uma revisão curta do que estudou",
+                "Tomar café",
+                "Usar o celular até tarde"
+              ],
+              "answer": 1,
+              "explanation": "Uma revisão curta prepara a consolidação daquela noite.",
+              "point": "Uma revisão curta antes de dormir pode ajudar."
+            },
+            {
+              "question": "Cochilos curtos depois de estudar...",
+              "options": [
+                "Apagam o que foi estudado",
+                "Podem ajudar a consolidar",
+                "São proibidos",
+                "Só atrapalham"
+              ],
+              "answer": 1,
+              "explanation": "Cochilos também têm fases que ajudam a consolidar.",
+              "point": "Durante o sono, o cérebro reorganiza e fortalece memórias do dia."
+            },
+            {
+              "question": "Por que horários regulares de sono ajudam?",
+              "options": [
+                "Porque o cérebro consolida melhor com um sono estável",
+                "Porque o dia fica mais longo",
+                "Porque dispensam revisões",
+                "Não ajudam"
+              ],
+              "answer": 0,
+              "explanation": "Regularidade favorece um sono de qualidade, e com ele a consolidação.",
+              "point": "Dormir pouco atrapalha tanto aprender quanto lembrar."
+            }
+          ],
+          "notes": "",
+          "chat": [],
+          "attempts": [],
+          "reinforcement": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "b_223181e597fe",
+      "title": "Física básica: ótica",
+      "level": "iniciante",
+      "goal": "Entender reflexão e refração",
+      "minutesPerSession": 30,
+      "color": "#1B6FD1",
+      "sample": false,
+      "createdAt": "2026-12-23T19:07:11.502Z",
+      "lessons": [
+        {
+          "id": "l_b63ac5c172e3",
+          "title": "Reflexão",
+          "objective": "Lei da reflexão",
+          "keyPoints": [
+            "ângulo de incidência"
+          ],
+          "content": "",
+          "materials": [],
+          "quiz": null,
+          "notes": "",
+          "chat": [],
+          "attempts": [],
+          "reinforcement": null,
+          "done": false
+        },
+        {
+          "id": "l_76a2fe8e7f13",
+          "title": "Refração",
+          "objective": "Lei de Snell",
+          "keyPoints": [
+            "índice de refração"
+          ],
+          "content": "",
+          "materials": [],
+          "quiz": null,
+          "notes": "",
+          "chat": [],
+          "attempts": [],
+          "reinforcement": null,
+          "done": false
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "c_637ee519820f",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_6bd7260e0bb6",
+      "front": "Quem descreveu a curva do esquecimento?",
+      "back": "Hermann Ebbinghaus, psicólogo alemão, no fim do século XIX.",
+      "due": "2026-12-02",
+      "interval": 1,
+      "ease": 2.5,
+      "reps": 1,
+      "lapses": 0,
+      "lastReview": "2026-12-01"
+    },
+    {
+      "id": "c_091ef13ebe05",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_6bd7260e0bb6",
+      "front": "Quando a perda de memória é maior, sem revisão?",
+      "back": "Logo depois do estudo: nas primeiras horas e dias.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_940eab548788",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_6bd7260e0bb6",
+      "front": "O que cada revisão bem-sucedida faz com a curva?",
+      "back": "Deixa a próxima queda mais lenta.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_02ca3d843bfe",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_6bd7260e0bb6",
+      "front": "Por que conteúdo com significado dura mais?",
+      "back": "Porque se liga ao que você já sabe.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_cc9e723135b8",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_e11afaffe75c",
+      "front": "O que é o efeito de teste?",
+      "back": "Tentar lembrar fortalece a memória mais do que estudar de novo pelo mesmo tempo.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_bc221770331e",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_e11afaffe75c",
+      "front": "O que é ilusão de fluência?",
+      "back": "Achar que sabe só porque o material parece familiar.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_80168e83f48c",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_e11afaffe75c",
+      "front": "Errar no treino ajuda?",
+      "back": "Sim, se você vê a correção logo depois.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_458f7e88ff5b",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_f99acc6a3190",
+      "front": "O que é o efeito de espaçamento?",
+      "back": "Revisões distribuídas no tempo geram memória mais duradoura que revisões amontoadas.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_83e829904bf0",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_f99acc6a3190",
+      "front": "Quando revisar um cartão?",
+      "back": "Quando você está quase esquecendo.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_6ef006919000",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_f99acc6a3190",
+      "front": "Quanto tempo depois vem a 1ª revisão, em geral?",
+      "back": "Cerca de 1 dia depois.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_a4e091e4c2cc",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_12c3bfed3439",
+      "front": "Intercalar x blocos: qual rende mais na prova?",
+      "back": "Intercalar, mesmo parecendo mais difícil no treino.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_f06c6b6bda3c",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_12c3bfed3439",
+      "front": "O que é dificuldade desejável?",
+      "back": "Esforço extra no estudo que melhora o resultado depois.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_368a8c72df6e",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_12c3bfed3439",
+      "front": "Que habilidade a intercalação treina?",
+      "back": "Reconhecer o tipo do problema e escolher o método.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_2f3a575b2274",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_00e03f539695",
+      "front": "O que é consolidação?",
+      "back": "Transformar uma memória recente e frágil em algo estável.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_6f6bfd64d799",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_00e03f539695",
+      "front": "Dormir pouco atrapalha o quê?",
+      "back": "Tanto aprender coisas novas quanto lembrar do que foi estudado.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    },
+    {
+      "id": "c_a270856ab1e8",
+      "boardId": "b_1178e6a8f41b",
+      "lessonId": "l_00e03f539695",
+      "front": "O que fazer antes de dormir?",
+      "back": "Uma revisão curta, como os flashcards pendentes.",
+      "due": null,
+      "interval": 0,
+      "ease": 2.5,
+      "reps": 0,
+      "lapses": 0
+    }
+  ],
+  "lastBoardId": "b_223181e597fe"
+}
