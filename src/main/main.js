@@ -13,6 +13,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const RENDERER = path.join(here, '..', 'renderer');
 
 app.setAppUserModelId('br.trilho.app');
+// Pasta de dados separada para testes automáticos.
+if (process.env.TRILHO_USER_DATA) app.setPath('userData', process.env.TRILHO_USER_DATA);
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
