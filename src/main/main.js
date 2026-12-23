@@ -95,6 +95,7 @@ function createWindow() {
     title: 'Trilho',
     backgroundColor: '#F6F5F1',
     autoHideMenuBar: true,
+    icon: path.join(here, 'icon.png'),
     show: false,
     webPreferences: {
       preload: path.join(here, 'preload.cjs'),

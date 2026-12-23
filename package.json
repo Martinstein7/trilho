@@ -20,7 +20,12 @@
       "src/**/*",
       "package.json"
     ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
     "win": {
+      "icon": "build/icon.png",
       "target": [
         "nsis",
         "portable"
