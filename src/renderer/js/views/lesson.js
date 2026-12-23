@@ -295,7 +295,7 @@ function notesAndChat(board, lesson) {
     try {
       const answer = await ai('chat', {
         board: { title: board.title, level: board.level },
-        lesson: { title: lesson.title, objective: lesson.objective, keyPoints: lesson.keyPoints, content: lesson.content },
+        lesson: { id: lesson.id, title: lesson.title, objective: lesson.objective, keyPoints: lesson.keyPoints, content: lesson.content },
         history: lesson.chat.slice(-12),
       });
       lesson.chat.push({ role: 'model', text: answer.text });

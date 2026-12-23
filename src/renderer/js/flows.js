@@ -8,7 +8,8 @@ import { newCard } from './core/srs.js';
 import { scoreToPercent } from './core/grading.js';
 
 const boardCtx = (b) => ({ title: b.title, level: b.level, goal: b.goal });
-const lessonCtx = (l) => ({ title: l.title, objective: l.objective, keyPoints: l.keyPoints, content: l.content });
+// O id da aula deixa o processo principal juntar os materiais dela ao pedido.
+const lessonCtx = (l) => ({ id: l.id, title: l.title, objective: l.objective, keyPoints: l.keyPoints, content: l.content });
 const preparing = new Set();
 
 export async function createBoard({ title, level, goal, minutesPerSession }) {
@@ -72,8 +73,9 @@ export async function rankMaterials(board, lesson) {
   try {
     const r = await ai('rank', {
       board: boardCtx(board),
-      lesson: { title: lesson.title, objective: lesson.objective, keyPoints: lesson.keyPoints },
-      materials: lesson.materials.map((m) => ({ id: m.id, type: m.type, title: m.title, url: m.url, note: m.note, source: m.source })),
+      lesson: { id: lesson.id, title: lesson.title, objective: lesson.objective, keyPoints: lesson.keyPoints },
+      // Materiais marcados como "não enviar para a IA" ficam de fora, inclusive o título.
+      materials: lesson.materials.filter((m) => !m.noAi).map((m) => ({ id: m.id, type: m.type, title: m.title, url: m.url, note: m.note, source: m.source })),
     });
     const byId = new Map(lesson.materials.map((m) => [m.id, m]));
     const ordered = [];
