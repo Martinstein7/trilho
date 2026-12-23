@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { makePdf } from '../tests/helpers/pdf.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const filter = process.argv[2] || '';
@@ -30,6 +31,12 @@ const scenarios = [
   { file: 'extras.mjs', setup: (dir) => { fs.mkdirSync(path.join(dir, 'arquivos'), { recursive: true }); fs.writeFileSync(path.join(dir, 'arquivos', 'teste.pdf'), PDF); } },
   { file: 'fechar-anotacao.mjs' },
   // Dados da 0.1 na pasta: a primeira abertura migra para o SQLite.
+  // PDFs na pasta de arquivos: um com texto e um sem texto (como escaneado).
+  { file: 'materiais-ia.mjs', env: { TRILHO_FAKE_AI: '1' }, setup: (dir) => {
+    fs.mkdirSync(path.join(dir, 'arquivos'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'arquivos', 'apostila.pdf'), makePdf([['Fotossintese produz glicose a partir de luz.', 'Ebbinghaus mediu o esquecimento.']]));
+    fs.writeFileSync(path.join(dir, 'arquivos', 'escaneado.pdf'), makePdf([[]]));
+  } },
   { file: 'migracao.mjs', setup: (dir) => fs.copyFileSync(path.join(root, 'tests', 'e2e', 'fixtures', 'dados-v01.json'), path.join(dir, 'trilho-dados.json')) },
 ];
 
