@@ -39,6 +39,7 @@ export function makeMaterial(m) {
     starter: !!m.starter,
     reason: m.reason || '',
     source: m.source || 'user',
+    noAi: !!m.noAi,
   };
 }
 
