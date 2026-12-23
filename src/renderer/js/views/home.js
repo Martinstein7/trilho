@@ -69,6 +69,18 @@ export function render() {
           }))
         : h('p', { class: 'map-empty' }, 'Nenhuma linha ainda. Crie um quadro e ele aparece aqui.')));
 
+  // Sem quadros, só o convite para criar o primeiro: nada de mapa vazio nem botão repetido.
+  if (!all.length) return h('div', { class: 'page home' }, hero);
+  // Linhas longas: o mapa já abre mostrando a próxima parada.
+  requestAnimationFrame(() => {
+    const scroller = map.querySelector('.map-scroll');
+    const next = map.querySelector('.stop.next');
+    if (!scroller || !next) return;
+    const label = map.querySelector('.map-label')?.offsetWidth || 0;
+    const s = scroller.getBoundingClientRect();
+    const n = next.getBoundingClientRect();
+    if (n.right > s.right - 24) scroller.scrollLeft += n.left - s.left - label - 2 * n.width;
+  });
   return h('div', { class: 'page home' }, hero, stats, map);
 }
 
