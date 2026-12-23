@@ -1,6 +1,6 @@
 // Conduz o app pelo protocolo de depuração do Chromium para testes de ponta a ponta.
 // Uso: node tools/drive.mjs <pastaDeDados> <roteiro.mjs> [pastaDeCapturas]
-// O roteiro exporta default async ({ evaluate, shot, wait, click, clickText, relaunch, setSize }) => {...}
+// O roteiro exporta default async ({ evaluate, shot, wait, click, clickText, relaunch, setSize, dir }) => {...}
 // TRILHO_EXE: testar o app já empacotado (ex.: dist/win-unpacked/Trilho.exe).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -99,7 +99,7 @@ let code = 0;
 try {
   await launch();
   const script = await import(pathToFileURL(path.resolve(scriptPath)).href);
-  await script.default({ evaluate, shot, wait, click, clickText, send, relaunch, setSize });
+  await script.default({ evaluate, shot, wait, click, clickText, send, relaunch, setSize, dir: userData });
   console.log('ROTEIRO OK');
 } catch (e) {
   console.error('ROTEIRO FALHOU:', e.message);

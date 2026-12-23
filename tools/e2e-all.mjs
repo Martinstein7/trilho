@@ -29,6 +29,8 @@ const scenarios = [
   { file: 'etapa-de.mjs', env: { TRILHO_FAKE_AI: '1' } },
   { file: 'extras.mjs', setup: (dir) => { fs.mkdirSync(path.join(dir, 'arquivos'), { recursive: true }); fs.writeFileSync(path.join(dir, 'arquivos', 'teste.pdf'), PDF); } },
   { file: 'fechar-anotacao.mjs' },
+  // Dados da 0.1 na pasta: a primeira abertura migra para o SQLite.
+  { file: 'migracao.mjs', setup: (dir) => fs.copyFileSync(path.join(root, 'tests', 'e2e', 'fixtures', 'dados-v01.json'), path.join(dir, 'trilho-dados.json')) },
 ];
 
 let failed = 0;
