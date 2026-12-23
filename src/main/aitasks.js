@@ -71,6 +71,8 @@ export function createAiRunner({ gemini, settings, searchMaterials, materials = 
     const data = await gemini.json(textModels(), { system: SYSTEM, prompt, schema: def.schema, temperature, parts: block?.parts || [] });
     return { data, materials: report(block) };
   };
+  // A interface manda o id da aula junto com o contexto dela.
+  const lid = (p) => p.lessonId ?? p.lesson?.id;
   const withReport = (out, r) => (r.materials ? { ...out, materials: r.materials } : out);
 
   const handlers = {
@@ -80,23 +82,23 @@ export function createAiRunner({ gemini, settings, searchMaterials, materials = 
     },
     plan: async (p) => normalizePlan((await json('plan', tasks.plan(p), 0.5)).data),
     content: async (p) => {
-      const r = await json('content', tasks.content(p), 0.7, p.lessonId);
+      const r = await json('content', tasks.content(p), 0.7, lid(p));
       const content = s(r.data?.content, 40000);
       if (!content) throw new GeminiError('bad_response', MESSAGES.bad_response);
       return withReport({ content, ...normalizeCards(r.data) }, r);
     },
-    quiz: async (p) => { const r = await json('quiz', tasks.quiz(p), 0.8, p.lessonId); return withReport(normalizeQuiz(r.data), r); },
-    cards: async (p) => { const r = await json('cards', tasks.cards(p), 0.6, p.lessonId); return withReport(normalizeCards(r.data), r); },
-    grade: async (p) => { const r = await json('grade', tasks.grade(p), 0.2, p.lessonId); return withReport(normalizeGrade(r.data), r); },
+    quiz: async (p) => { const r = await json('quiz', tasks.quiz(p), 0.8, lid(p)); return withReport(normalizeQuiz(r.data), r); },
+    cards: async (p) => { const r = await json('cards', tasks.cards(p), 0.6, lid(p)); return withReport(normalizeCards(r.data), r); },
+    grade: async (p) => { const r = await json('grade', tasks.grade(p), 0.2, lid(p)); return withReport(normalizeGrade(r.data), r); },
     reinforce: async (p) => {
-      const r = await json('reinforce', tasks.reinforce(p), 0.8, p.lessonId);
+      const r = await json('reinforce', tasks.reinforce(p), 0.8, lid(p));
       return withReport({ content: s(r.data?.content, 30000) }, r);
     },
     rank: async (p) => {
-      const { data: r } = await json('rank', tasks.rank(p), 0.3, p.lessonId);
+      const { data: r } = await json('rank', tasks.rank(p), 0.3, lid(p));
       return { ranked: list(r?.ranked).map((x) => ({ id: s(x.id, 60), note: s(x.note, 300) })), starterId: s(r?.starterId, 60), starterReason: s(r?.starterReason, 400) };
     },
-    chat: async ({ board, lesson, history, lessonId }) => {
+    chat: async ({ board, lesson, history, lessonId = lesson?.id }) => {
       const contents = list(history).slice(-12).map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: s(m.text, 4000) }] }));
       if (!contents.length || contents[contents.length - 1].role !== 'user') throw new GeminiError('bad_response', MESSAGES.bad_response);
       // Materiais vão num turno próprio antes da conversa, marcados como dado.
