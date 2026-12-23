@@ -76,7 +76,7 @@ async function setupAi() {
   const settings = () => ({ ...DEFAULT_SETTINGS, ...(store.load().settings || {}) });
   let gemini = new Gemini({ getKey: () => vault.get() });
   let verifier;
-  if (process.env.TRILHO_FAKE_AI) {
+  if (process.env.TRILHO_FAKE_AI && !app.isPackaged) {
     // Só em testes automáticos: respostas falsas, sem rede.
     const fake = await import('../../tests/e2e/fake-gemini.js');
     gemini = fake.fakeGemini(() => vault.get());
