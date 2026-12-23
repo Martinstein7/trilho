@@ -68,7 +68,7 @@ export function planMaterials(materials, { chars = LIMITS.chars, inlineBytes = L
         return;
       }
     }
-    access[m.id] = m.type === 'pdf' && !m.contentStatus ? 'pending' : 'title';
+    access[m.id] = m.type === 'pdf' && m.file && !m.contentStatus ? 'pending' : 'title';
     items.push({ m });
   });
   for (const m of materials) if (m.noAi) access[m.id] = 'off';

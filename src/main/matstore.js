@@ -55,7 +55,8 @@ export function createMaterialStore({ run, filesDir, extract = extractPdfText })
   async function load(lessonId) {
     const list = run('materialsForAi', [lessonId]);
     for (const m of list) {
-      if (m.type === 'pdf' && !m.contentStatus && !m.noAi) {
+      // Só PDFs guardados no computador; PDFs da web (só link) ficam no título.
+      if (m.type === 'pdf' && m.file && !m.contentStatus && !m.noAi) {
         const out = await extractOne(m);
         Object.assign(m, { contentText: out.text, contentStatus: out.status, contentPages: out.pages });
       }

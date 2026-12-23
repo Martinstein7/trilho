@@ -21,9 +21,10 @@ test('acesso por material: tudo, parte, só título, não enviado e PDF pendente
     mat('d', { text: 'segredo', noAi: true }),
     mat('e', { type: 'pdf', file: 'p.pdf' }),
     mat('f', { type: 'pdf', file: 'q.pdf', contentStatus: 'text', contentText: 'y'.repeat(50) }),
+    mat('g', { type: 'pdf', url: 'https://site.org/notas.pdf' }),
   ];
   const { access } = planMaterials(ms, { chars: 200 });
-  assert.deepEqual(access, { a: 'full', b: 'partial', c: 'title', d: 'off', e: 'pending', f: 'full' });
+  assert.deepEqual(access, { a: 'full', b: 'partial', c: 'title', d: 'off', e: 'pending', f: 'full', g: 'title' });
 });
 
 test('PDF sem texto vai como anexo enquanto couber no limite', () => {
