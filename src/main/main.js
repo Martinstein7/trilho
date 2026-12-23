@@ -79,7 +79,7 @@ async function setupAi() {
   if (process.env.TRILHO_FAKE_AI) {
     // Só em testes automáticos: respostas falsas, sem rede.
     const fake = await import('../../tests/e2e/fake-gemini.js');
-    gemini = fake.fakeGemini();
+    gemini = fake.fakeGemini(() => vault.get());
     verifier = fake.fakeVerifier();
   }
   const searchMaterials = createSearch({ gemini, settings, verifier });

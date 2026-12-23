@@ -1,8 +1,12 @@
 // Gemini falso para testes de ponta a ponta: responde pelo tipo de pedido, sem rede.
-export function fakeGemini() {
+import { GeminiError, MESSAGES } from '../../src/main/gemini.js';
+
+export function fakeGemini(getKey = () => 'k') {
+  const needKey = () => { if (!getKey()) throw new GeminiError('no_key', MESSAGES.no_key); };
   const pts = (prompt) => [...prompt.matchAll(/^\d+\. (.+)$/gm)].map((m) => m[1]);
   return {
     async text(models, { prompt, history, tools }) {
+      needKey();
       if (tools) {
         return {
           model: models[0],
@@ -16,6 +20,7 @@ VIDEO | Vídeo inventado | https://www.youtube.com/watch?v=FAKEFAKE001 | Não ex
       return { model: models[0], text: 'ok' };
     },
     async json(models, { prompt }) {
+      needKey();
       await new Promise((r) => setTimeout(r, 150));
       if (prompt.includes('Monte uma trilha')) {
         const topic = prompt.match(/sobre "([^"]+)"/)[1];
