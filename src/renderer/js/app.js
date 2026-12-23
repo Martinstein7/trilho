@@ -3,6 +3,7 @@ import { h, clear, toast } from './ui.js';
 import { icon } from './icons.js';
 import { state, loadState, settings, pendingCards, flush } from './state.js';
 import { initSession, saveActiveSession } from './session.js';
+import { initSearch } from './search.js';
 
 const views = {};
 let current = { name: null, params: {}, leave: null, flush: null };
@@ -64,6 +65,7 @@ async function start() {
   }
   applyTheme();
   initSession(go);
+  initSearch(go);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   document.getElementById('brand').addEventListener('click', () => go('home'));
   document.addEventListener('trilho:saved', renderNav);
