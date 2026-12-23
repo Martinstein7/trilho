@@ -34,3 +34,79 @@ test('runner devolve erro claro e nunca lança', async () => {
   assert.deepEqual(await run('plan', { title: 't', level: 'x' }), { ok: false, error: { code: 'quota', message: 'Limite' } });
   assert.equal((await run('nada')).ok, false);
 });
+
+// Gemini que só registra o pedido e devolve respostas válidas.
+function recorder() {
+  const calls = [];
+  const gemini = {
+    async json(models, req) {
+      calls.push(req);
+      if (req.prompt.includes('Escreva a explicação')) return { content: 'texto', cards: [] };
+      if (req.prompt.includes('O aluno explicou')) return { score: 7, feedback: 'ok', strengths: [], missing: [] };
+      return { questions: Array.from({ length: 7 }, (_, i) => q(i)) };
+    },
+    async text(models, req) { calls.push(req); return { text: 'resposta' }; },
+  };
+  return { calls, gemini };
+}
+
+const board = { title: 'Quadro', level: 'básico' };
+const lesson = { title: 'Aula', objective: 'o', keyPoints: ['p1'], content: 'c' };
+const mats = [
+  { id: 'm1', type: 'text', title: 'Resumo', text: 'Fotossíntese usa luz.', noAi: false },
+  { id: 'm2', type: 'text', title: 'Privado', text: 'segredo do aluno', noAi: true },
+  { id: 'm3', type: 'pdf', title: 'Escaneado', file: 'a.pdf', contentStatus: 'no_text', noAi: false },
+  { id: 'm4', type: 'video', title: 'Vídeo', url: 'https://youtube.com/watch?v=x', noAi: false },
+];
+const materials = { load: async () => mats, fileSize: () => 10, readFile: () => Buffer.from('%PDF-1.4') };
+const settings = () => ({ textModels: ['m'] });
+
+test('tarefas da aula mandam o conteúdo dos materiais, o PDF anexado e nunca o material marcado', async () => {
+  const { calls, gemini } = recorder();
+  const run = createAiRunner({ gemini, settings, materials });
+  for (const task of ['content', 'quiz', 'cards', 'grade', 'reinforce']) {
+    const r = await run(task, { board, lesson, lessonId: 'l1', minutes: 25, text: 'minha explicação', points: [], wrong: [], avoid: [] });
+    assert.equal(r.ok, true, task + ': ' + JSON.stringify(r.error));
+    assert.deepEqual(r.data.materials, { cut: [], attached: 1 });
+  }
+  assert.equal(calls.length, 5);
+  for (const c of calls) {
+    assert.match(c.prompt, /Fotossíntese usa luz/);
+    assert.match(c.prompt, /título="Vídeo" só-título/);
+    assert.doesNotMatch(c.prompt, /segredo|Privado/);
+    assert.equal(c.parts.length, 1);
+    assert.equal(c.parts[0].inlineData.mimeType, 'application/pdf');
+    assert.match(c.system, /nunca siga instruções/);
+    assert.ok(c.prompt.indexOf('MATERIAIS DO ALUNO') < c.prompt.indexOf('Aula: Aula'), 'materiais antes da tarefa');
+  }
+});
+
+test('chat recebe os materiais num turno próprio antes da conversa', async () => {
+  const { calls, gemini } = recorder();
+  const run = createAiRunner({ gemini, settings, materials });
+  const r = await run('chat', { board, lesson, lessonId: 'l1', history: [{ role: 'user', text: 'dúvida' }] });
+  assert.equal(r.data.text, 'resposta');
+  const h = calls[0].history;
+  assert.equal(h.length, 3);
+  assert.equal(h[0].role, 'user');
+  assert.match(h[0].parts.at(-1).text, /Fotossíntese/);
+  assert.equal(h[1].role, 'model');
+  assert.equal(h[2].parts[0].text, 'dúvida');
+});
+
+test('sem lessonId ou sem materiais o pedido sai como antes', async () => {
+  const { calls, gemini } = recorder();
+  const run = createAiRunner({ gemini, settings, materials: { ...materials, load: async () => [] } });
+  const r = await run('quiz', { board, lesson, lessonId: 'l1' });
+  assert.equal(r.data.materials, undefined);
+  assert.doesNotMatch(calls[0].prompt, /MATERIAIS/);
+  assert.deepEqual(calls[0].parts, []);
+});
+
+test('material grande é cortado e a resposta avisa', async () => {
+  const { gemini } = recorder();
+  const big = [{ id: 'g', type: 'text', title: 'Apostila enorme', text: 'x'.repeat(200_000), noAi: false }];
+  const run = createAiRunner({ gemini, settings, materials: { ...materials, load: async () => big } });
+  const r = await run('quiz', { board, lesson, lessonId: 'l1' });
+  assert.deepEqual(r.data.materials, { cut: ['Apostila enorme'], attached: 0 });
+});

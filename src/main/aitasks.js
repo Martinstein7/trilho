@@ -1,6 +1,7 @@
 // Executa as tarefas de IA pedidas pela interface e normaliza as respostas.
 import { SYSTEM, tasks, chatPrompt } from './prompts.js';
 import { GeminiError, MESSAGES } from './gemini.js';
+import { planMaterials, buildMaterialBlock } from './matcontext.js';
 
 const s = (v, max = 4000) => String(v ?? '').slice(0, max).trim();
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -36,38 +37,76 @@ export function normalizeGrade(r) {
   return { score, feedback: s(r?.feedback, 1200), strengths: list(r?.strengths).map((x) => s(x, 300)).filter(Boolean), missing: list(r?.missing).map((x) => s(x, 300)).filter(Boolean) };
 }
 
-export function createAiRunner({ gemini, settings, searchMaterials }) {
+// Como cada tarefa deve usar os materiais do aluno.
+const MATERIAL_HINT = {
+  content: 'Use os materiais do aluno como fonte principal quando forem relevantes para a aula; complete com seu conhecimento o que faltar.',
+  quiz: 'Baseie as perguntas também no que está nos materiais do aluno, quando tratarem dos pontos essenciais.',
+  cards: 'Aproveite definições e exemplos dos materiais do aluno, quando forem relevantes.',
+  grade: 'Ao julgar a correção, considere também o que está nos materiais do aluno.',
+  reinforce: 'Use os materiais do aluno para achar outra forma de explicar, quando ajudarem.',
+  rank: 'Use os trechos dos materiais para julgar a qualidade e o nível de cada um.',
+};
+
+// materials: { load(lessonId) -> lista do banco (lê PDFs pendentes), fileSize(m), readFile(m) }
+export function createAiRunner({ gemini, settings, searchMaterials, materials = null }) {
   const textModels = () => settings().textModels;
-  const json = (def, temperature) => gemini.json(textModels(), { system: SYSTEM, prompt: def.prompt, schema: def.schema, temperature });
+
+  // Conteúdo dos materiais da aula para este pedido. Rank recebe só trechos, sem anexos.
+  async function materialBlock(task, lessonId) {
+    if (!materials || !lessonId) return null;
+    const list = await materials.load(String(lessonId));
+    if (!list.length) return null;
+    const limits = task === 'rank' ? { chars: 12_000, inlineBytes: 0 } : {};
+    const plan = planMaterials(list, { ...limits, fileSize: materials.fileSize });
+    const block = buildMaterialBlock(plan, { readFile: materials.readFile });
+    return block.text ? block : null;
+  }
+
+  // Avisa a interface do que ficou de fora por causa do limite.
+  const report = (block) => (block ? { cut: block.cut, attached: block.parts.length } : null);
+
+  const json = async (task, def, temperature, lessonId) => {
+    const block = await materialBlock(task, lessonId);
+    const prompt = block ? `${block.text}\n\n${def.prompt}\n\n${MATERIAL_HINT[task] || ''}`.trim() : def.prompt;
+    const data = await gemini.json(textModels(), { system: SYSTEM, prompt, schema: def.schema, temperature, parts: block?.parts || [] });
+    return { data, materials: report(block) };
+  };
+  const withReport = (out, r) => (r.materials ? { ...out, materials: r.materials } : out);
 
   const handlers = {
     ping: async () => {
       const r = await gemini.text(textModels(), { prompt: 'Responda apenas: ok', temperature: 0 });
       return { model: r.model };
     },
-    plan: async (p) => normalizePlan(await json(tasks.plan(p), 0.5)),
+    plan: async (p) => normalizePlan((await json('plan', tasks.plan(p), 0.5)).data),
     content: async (p) => {
-      const r = await json(tasks.content(p), 0.7);
-      const content = s(r?.content, 40000);
+      const r = await json('content', tasks.content(p), 0.7, p.lessonId);
+      const content = s(r.data?.content, 40000);
       if (!content) throw new GeminiError('bad_response', MESSAGES.bad_response);
-      return { content, ...normalizeCards(r) };
+      return withReport({ content, ...normalizeCards(r.data) }, r);
     },
-    quiz: async (p) => normalizeQuiz(await json(tasks.quiz(p), 0.8)),
-    cards: async (p) => normalizeCards(await json(tasks.cards(p), 0.6)),
-    grade: async (p) => normalizeGrade(await json(tasks.grade(p), 0.2)),
+    quiz: async (p) => { const r = await json('quiz', tasks.quiz(p), 0.8, p.lessonId); return withReport(normalizeQuiz(r.data), r); },
+    cards: async (p) => { const r = await json('cards', tasks.cards(p), 0.6, p.lessonId); return withReport(normalizeCards(r.data), r); },
+    grade: async (p) => { const r = await json('grade', tasks.grade(p), 0.2, p.lessonId); return withReport(normalizeGrade(r.data), r); },
     reinforce: async (p) => {
-      const r = await json(tasks.reinforce(p), 0.8);
-      return { content: s(r?.content, 30000) };
+      const r = await json('reinforce', tasks.reinforce(p), 0.8, p.lessonId);
+      return withReport({ content: s(r.data?.content, 30000) }, r);
     },
     rank: async (p) => {
-      const r = await json(tasks.rank(p), 0.3);
+      const { data: r } = await json('rank', tasks.rank(p), 0.3, p.lessonId);
       return { ranked: list(r?.ranked).map((x) => ({ id: s(x.id, 60), note: s(x.note, 300) })), starterId: s(r?.starterId, 60), starterReason: s(r?.starterReason, 400) };
     },
-    chat: async ({ board, lesson, history }) => {
+    chat: async ({ board, lesson, history, lessonId }) => {
       const contents = list(history).slice(-12).map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: s(m.text, 4000) }] }));
       if (!contents.length || contents[contents.length - 1].role !== 'user') throw new GeminiError('bad_response', MESSAGES.bad_response);
-      const r = await gemini.text(textModels(), { system: chatPrompt({ board, lesson }), history: contents, temperature: 0.6 });
-      return { text: r.text };
+      // Materiais vão num turno próprio antes da conversa, marcados como dado.
+      const block = await materialBlock('chat', lessonId);
+      const opening = block ? [
+        { role: 'user', parts: [...block.parts, { text: block.text }] },
+        { role: 'model', parts: [{ text: 'Entendido. Vou usar esses materiais só como referência para as dúvidas desta aula.' }] },
+      ] : [];
+      const r = await gemini.text(textModels(), { system: chatPrompt({ board, lesson }), history: [...opening, ...contents], temperature: 0.6 });
+      return block ? { text: r.text, materials: report(block) } : { text: r.text };
     },
     search: async (p) => searchMaterials(p),
   };

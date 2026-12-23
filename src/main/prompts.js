@@ -1,10 +1,12 @@
 // Instruções e schemas para cada tarefa de IA. Tudo em português do Brasil.
+import { MATERIAL_RULE } from './matcontext.js';
 
 export const SYSTEM = `Você é o professor do Trilho, um app de estudo. Escreva sempre em português do Brasil, com frases curtas, tom leve e direto, como um bom professor particular.
 Regras:
 - Fórmulas e símbolos em Unicode (ex.: E = mc², ΔG = ΔH − TΔS, √2, ∑, ≤, π, H₂O). Nunca use LaTeX nem cifrões.
 - Markdown simples: títulos ##, listas, negrito, tabelas quando ajudarem. Sem HTML.
-- Não invente links.`;
+- Não invente links.
+${MATERIAL_RULE}`;
 
 const S = (type, extra = {}) => ({ type, ...extra });
 const str = (description) => S('STRING', description ? { description } : {});
