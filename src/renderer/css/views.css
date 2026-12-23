@@ -258,3 +258,11 @@ kbd { font-family: var(--ui); font-size: 11px; font-weight: 800; padding: 1px 6p
 .review-list li.ok .mark { color: var(--ok); }
 .pre { white-space: pre-wrap; }
 details summary { cursor: pointer; font-weight: 700; }
+
+/* O que a IA lê de cada material */
+.material-ai { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 0 8px 4px; font-size: 13px; }
+.material-ai .ai-state { color: var(--ink-2); }
+.material-ai .ai-state.off { color: var(--muted); }
+.material-ai .link-btn { font-size: 13px; font-weight: 600; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }

@@ -4,7 +4,8 @@ import { h, clear, markdown, modal, toast, confirmDialog, lineStyle } from '../u
 import { icon } from '../icons.js';
 import { go } from '../app.js';
 import { getLesson, setLastBoard, changed } from '../state.js';
-import { db } from '../db.js';
+import { db, flushWrites } from '../db.js';
+import { accessText, loadAccess, confirmShare } from '../aishare.js';
 import { lessonState } from '../core/progress.js';
 import { makeMaterial } from '../core/model.js';
 import { youtubeId, embedUrl, watchUrl, guessType, TYPE_LABEL } from '../core/media.js';
@@ -108,7 +109,35 @@ export function render({ boardId, lessonId, quick = false }) {
   }
 
   // ---------- Lista de materiais ----------
-  function renderMaterials() {
+  // O que a IA lê de cada material; atualizado depois de cada mudança na lista.
+  let access = {};
+  let accessSeq = 0;
+  async function refreshAccess() {
+    const seq = ++accessSeq;
+    await flushWrites();
+    const a = await loadAccess(lesson.id);
+    if (seq !== accessSeq) return;
+    access = a;
+    renderMaterials({ fetch: false });
+  }
+
+  async function toggleAi(m) {
+    if (m.noAi && (m.type === 'pdf' || m.type === 'text')) {
+      const choice = await confirmShare();
+      if (choice !== 'send') return;
+    }
+    m.noAi = !m.noAi;
+    db.setMaterials(lesson);
+    renderMaterials();
+  }
+
+  function aiLine(m) {
+    return h('div', { class: 'material-ai' },
+      h('span', { class: `ai-state${m.noAi ? ' off' : ''}` }, accessText(access[m.id], m)),
+      h('button', { class: 'link-btn', onclick: () => toggleAi(m) }, m.noAi ? 'Enviar para a IA' : 'Não enviar para a IA'));
+  }
+
+  function renderMaterials({ fetch = true } = {}) {
     const all = [...lesson.materials, ...(lesson.reinforcement?.materials || []).map((m) => ({ ...m, fromReinforcement: true }))];
     const sorted = [...all].sort((a, b) => Number(b.starter) - Number(a.starter));
     clear(materialList,
@@ -118,6 +147,7 @@ export function render({ boardId, lessonId, quick = false }) {
             m.fromReinforcement ? h('span', { class: 'tag' }, 'Reforço') : null,
             materialButton(m),
             m.starter && m.reason ? h('p', { class: 'material-reason' }, m.reason) : m.note ? h('p', { class: 'material-reason' }, m.note) : null,
+            !m.fromReinforcement ? aiLine(m) : null,
             !m.fromReinforcement ? h('button', { class: 'material-remove', title: 'Remover material', 'aria-label': `Remover ${m.title}`, onclick: async () => {
               if (!(await confirmDialog('Remover material?', m.title, 'Remover'))) return;
               lesson.materials = lesson.materials.filter((x) => x.id !== m.id);
@@ -126,6 +156,7 @@ export function render({ boardId, lessonId, quick = false }) {
               renderMaterials();
             } }, icon('x')) : null))
         : h('li', { class: 'muted empty-materials' }, 'Nenhum material ainda.'));
+    if (fetch) refreshAccess();
   }
 
   function materialButton(m, big = false) {
@@ -349,6 +380,8 @@ function addMaterialDialog(board, lesson, onDone) {
         const r = await window.trilho.pickPdf();
         if (r) { pdf = r; pdfLabel.textContent = r.title; if (!title.value) title.value = r.title; }
       } }, icon('file'), 'Escolher PDF'), pdfLabel);
+    const keep = h('input', { type: 'checkbox' });
+    const keepField = h('label', { class: 'check' }, keep, 'Não enviar para a IA (fica só para você)');
     const kinds = [['link', 'Link'], ['video', 'Vídeo'], ['pdf', 'PDF'], ['text', 'Texto']];
     const tabs = kinds.map(([k, label]) => h('button', { type: 'button', class: 'seg', 'aria-pressed': String(k === type), onclick: () => pick(k) }, label));
     const pick = (k) => {
@@ -358,11 +391,13 @@ function addMaterialDialog(board, lesson, onDone) {
       url.placeholder = k === 'video' ? 'https://www.youtube.com/watch?v=…' : 'https://…';
       textField.hidden = k !== 'text';
       pdfField.hidden = k !== 'pdf';
+      keepField.hidden = !(k === 'pdf' || k === 'text');
     };
     pick('link');
     return h('form', { class: 'modal-body', onsubmit: async (e) => {
       e.preventDefault();
       let m;
+      let noAi = keep.checked;
       if (type === 'text') {
         if (!text.value.trim()) return text.focus();
         m = { type: 'text', title: title.value.trim() || 'Texto', text: text.value };
@@ -375,7 +410,13 @@ function addMaterialDialog(board, lesson, onDone) {
         if (type === 'video' && !youtubeId(u)) return toast('Cole um link de vídeo do YouTube.', 'error');
         m = { type: type === 'video' ? 'video' : guessType(u), title: title.value.trim() || u, url: u };
       }
-      lesson.materials.push(makeMaterial({ ...m, source: 'user' }));
+      // Arquivo ou texto do aluno: na primeira vez, explica que o conteúdo vai para o Gemini.
+      if (!noAi && (type === 'pdf' || type === 'text')) {
+        const choice = await confirmShare();
+        if (!choice) return;
+        noAi = choice === 'keep';
+      }
+      lesson.materials.push(makeMaterial({ ...m, source: 'user', noAi }));
       db.setMaterials(lesson);
       onDone();
       close(true);
@@ -386,6 +427,7 @@ function addMaterialDialog(board, lesson, onDone) {
       h('div', { class: 'segmented' }, tabs),
       urlField, pdfField, textField,
       h('label', { class: 'label' }, 'Título', title),
+      keepField,
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'btn ghost', onclick: () => close(false) }, 'Cancelar'),
         h('button', { type: 'submit', class: 'btn primary' }, 'Adicionar')));
