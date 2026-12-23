@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('trilho', {
   notify: call('app:notify'),
   openExternal: call('app:open-external'),
   ai: call('ai:run'),
+  materialAccess: call('materials:access'),
   // Fechamento seguro: o principal avisa, a interface grava e confirma.
   onBeforeClose: (fn) => ipcRenderer.on('app:before-close', () => fn()),
   closeReady: () => ipcRenderer.send('app:close-ready'),

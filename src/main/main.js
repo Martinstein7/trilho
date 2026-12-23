@@ -11,6 +11,7 @@ import { buildBoard, uid, DEFAULT_SETTINGS } from '../renderer/js/core/model.js'
 import { Gemini } from './gemini.js';
 import { createAiRunner } from './aitasks.js';
 import { createSearch } from './materials.js';
+import { createMaterialStore } from './matstore.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RENDERER = path.join(here, '..', 'renderer');
@@ -27,6 +28,7 @@ let startupNotice = null;
 let vault;
 let filesDir;
 let runAi;
+let materialStore;
 
 function isHttp(url) {
   return /^https?:\/\//i.test(url);
@@ -75,7 +77,7 @@ async function setupAi() {
     verifier = fake.fakeVerifier();
   }
   const searchMaterials = createSearch({ gemini, settings, verifier });
-  return createAiRunner({ gemini, settings, searchMaterials });
+  return createAiRunner({ gemini, settings, searchMaterials, materials: materialStore });
 }
 
 function createWindow() {
@@ -167,6 +169,8 @@ function registerIpc() {
   handle('key:clear', () => vault.clear());
 
   handle('ai:run', (task, payload) => runAi(String(task), payload));
+  // O que a IA consegue ler de cada material da aula (lê PDFs novos na primeira vez).
+  handle('materials:access', (lessonId) => materialStore.access(String(lessonId)));
 
   handle('file:pick-pdf', async () => {
     const r = await dialog.showOpenDialog(win, {
@@ -214,6 +218,7 @@ app.whenReady().then(async () => {
   }
   data.dailyBackup();
   vault = new KeyVault(path.join(userData, 'chave.bin'));
+  materialStore = createMaterialStore({ run: (op, args) => data.internal(op, args), filesDir });
   runAi = await setupAi();
 
   const { port } = await startServer({ '/': RENDERER, '/arquivos/': filesDir });
