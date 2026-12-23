@@ -2,7 +2,7 @@
 import { h, clear, toast } from './ui.js';
 import { icon } from './icons.js';
 import { state, loadState, settings, pendingCards, flush } from './state.js';
-import { initSession } from './session.js';
+import { initSession, saveActiveSession } from './session.js';
 
 const views = {};
 let current = { name: null, params: {}, leave: null, flush: null };
@@ -71,6 +71,7 @@ async function start() {
   window.trilho.onBeforeClose(async () => {
     try {
       current.flush?.();
+      await saveActiveSession();
       await flush();
     } finally {
       window.trilho.closeReady();
@@ -88,6 +89,8 @@ async function start() {
   ]);
   for (const m of modules) registerView(m.name, m);
   go('home');
+  const notice = await window.trilho.startupNotice();
+  if (notice) toast(notice.message, notice.kind === 'imported' ? 'info' : 'error');
 }
 
 window.__trilho = { state, go };

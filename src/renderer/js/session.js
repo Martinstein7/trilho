@@ -2,8 +2,9 @@
 // o tique do relógio só altera texto, nunca recria a aula (o vídeo e as anotações continuam).
 import { h, clear, modal, lineStyle } from './ui.js';
 import { icon } from './icons.js';
-import { pomodoroPhases, singlePhase, locate, formatClock, totalMinutes } from './core/timer.js';
-import { settings, getLesson, save } from './state.js';
+import { pomodoroPhases, singlePhase, locate, formatClock, totalMinutes, focusedMinutes } from './core/timer.js';
+import { settings, getLesson, setSetting } from './state.js';
+import { db } from './db.js';
 
 const TECHNIQUES = {
   pomodoro: { label: 'Pomodoro', text: 'Foco e pausa em ciclos.' },
@@ -59,7 +60,7 @@ export function askSession({ boardId, lessonId, minutes, color }) {
     return h('form', { class: 'modal-body', onsubmit: (e) => {
       e.preventDefault();
       const pomodoro = { focus: num(focus, 1, 120), pause: num(pause, 1, 60), cycles: num(cycles, 1, 12) };
-      if (technique === 'pomodoro') { s.pomodoro = pomodoro; save(); }
+      if (technique === 'pomodoro') setSetting('pomodoro', pomodoro);
       if (technique === 'timebox' && !goal.value.trim()) { goal.focus(); return; }
       close(true);
       startSession({ boardId, lessonId, technique, minutes: num(minutesInput, 1, 240), pomodoro, goal: goal.value.trim() });
@@ -76,7 +77,10 @@ export function askSession({ boardId, lessonId, minutes, color }) {
 export function startSession({ boardId, lessonId, technique, minutes, pomodoro, goal = '' }) {
   stopSession({ silent: true });
   const phases = technique === 'pomodoro' ? pomodoroPhases(pomodoro) : singlePhase(minutes);
-  session = { boardId, lessonId, technique, goal, phases, startedAt: Date.now(), elapsedBefore: 0, runningSince: Date.now(), paused: false, lastIndex: 0, ended: false };
+  session = { boardId, lessonId, technique, goal, phases, startedAt: Date.now(), elapsedBefore: 0, runningSince: Date.now(), paused: false, lastIndex: 0, ended: false, ticks: 0 };
+  // Registra a sessão no histórico; os minutos focados são atualizados durante e no fim.
+  const s = session;
+  s.record = db.startSession({ boardId, lessonId, technique, plannedMinutes: totalMinutes(phases) }).then((id) => (s.recordId = id), () => null);
   buildBar();
   tick();
   tickHandle = setInterval(tick, 1000);
@@ -87,6 +91,7 @@ export function stopSession({ silent = false } = {}) {
   clearInterval(tickHandle);
   tickHandle = null;
   const had = session;
+  if (had) recordFocus(had);
   session = null;
   const bar = document.getElementById('sessionbar');
   bar.hidden = true;
@@ -95,8 +100,22 @@ export function stopSession({ silent = false } = {}) {
   if (had && !silent) document.dispatchEvent(new CustomEvent('trilho:session', { detail: null }));
 }
 
-function elapsed() {
-  return session.elapsedBefore + (session.paused ? 0 : Date.now() - session.runningSince);
+function elapsed(s = session) {
+  return s.elapsedBefore + (s.paused ? 0 : Date.now() - s.runningSince);
+}
+
+// Grava os minutos focados da sessão até agora.
+function recordFocus(s) {
+  const minutes = focusedMinutes(s.phases, elapsed(s));
+  if (s.recordId) db.endSession(s.recordId, minutes);
+  else s.record?.then((id) => id && db.endSession(id, minutes));
+}
+
+// Usado ao fechar o app: grava a sessão em andamento.
+export async function saveActiveSession() {
+  if (!session) return;
+  await session.record;
+  recordFocus(session);
 }
 
 function togglePause() {
@@ -170,6 +189,7 @@ function tick() {
   refs.phase.textContent = session.paused ? `${phaseText} (pausado)` : phaseText;
   refs.goal.textContent = session.goal ? `Meta: ${session.goal}` : lessonTitle();
   if (loc.ended && !session.ended) endSession();
+  else if (++session.ticks % 60 === 0) recordFocus(session);
 }
 
 function endSession() {
@@ -181,6 +201,7 @@ function endSession() {
   tickHandle = null;
   const bar = document.getElementById('sessionbar');
   bar.dataset.state = 'ended';
+  recordFocus(session);
   refs.clock.textContent = '00:00';
   refs.phase.textContent = 'Tempo esgotado';
   refs.pause.replaceWith(h('button', { class: 'btn small', onclick: addFive }, icon('plus'), 'Mais 5 min'));
