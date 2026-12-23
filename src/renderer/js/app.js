@@ -73,6 +73,9 @@ async function start() {
     import('./views/board.js'),
     import('./views/lesson.js'),
     import('./views/settings.js'),
+    import('./views/closing.js'),
+    import('./views/result.js'),
+    import('./views/review.js'),
   ]);
   for (const m of modules) registerView(m.name, m);
   go('home');
