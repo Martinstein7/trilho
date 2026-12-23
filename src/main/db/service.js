@@ -66,6 +66,8 @@ export function createDataService({ userData, sampleBoard, buildBoard }) {
     loadAll: () => repo.loadAll(),
     getSettings: () => repo.getSettings(),
     run,
+    // Só para o processo principal (ex.: texto extraído de PDFs); a interface não chega aqui.
+    internal: (op, args) => repo[op](...args),
     dailyBackup: () => dailyBackup(db, backupsDir).catch((e) => console.error('Falha na cópia diária:', e)),
     exportCopy: (dest) => exportCopy(db, dest),
     validateCopy,
