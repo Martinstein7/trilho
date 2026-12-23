@@ -16,7 +16,13 @@ VIDEO | Vídeo inventado | https://www.youtube.com/watch?v=FAKEFAKE001 | Não ex
           data: { candidates: [{ groundingMetadata: { groundingChunks: [{ web: { uri: 'https://real.example.org/pdf-notas.pdf', title: 'real.example.org' } }] } }] },
         };
       }
-      if (history) return { model: models[0], text: `Boa pergunta. Resposta curta sobre: **${history[history.length - 1].parts[0].text}**` };
+      if (history) {
+        // Relata o que recebeu dos materiais, para o teste conferir o que foi enviado.
+        const first = history[0].parts.map((p) => p.text || '').join('');
+        const seen = history.length > 1 && first.includes('MATERIAIS DO ALUNO')
+          ? ` [materiais: ${[...first.matchAll(/título="([^"]+)"/g)].map((m) => m[1]).join('; ')}; anexos: ${history[0].parts.filter((p) => p.inlineData).length}; parcial: ${first.includes('leitura=parcial') ? 'sim' : 'não'}]`: '';
+        return { model: models[0], text: `Boa pergunta. Resposta curta sobre: **${history[history.length - 1].parts[0].text}**${seen}` };
+      }
       return { model: models[0], text: 'ok' };
     },
     async json(models, { prompt }) {
