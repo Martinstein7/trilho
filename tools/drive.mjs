@@ -11,7 +11,9 @@ const [userData, scriptPath, shotsDir = path.join(userData, 'shots')] = process.
 fs.mkdirSync(shotsDir, { recursive: true });
 const port = 9300 + Math.floor(Math.random() * 500);
 const electron = path.join(root, 'node_modules', 'electron', 'dist', 'electron.exe');
-const child = spawn(electron, [root, `--remote-debugging-port=${port}`], { env: { ...process.env, TRILHO_USER_DATA: userData }, stdio: 'inherit' });
+// TRILHO_EXE: testar o app já empacotado (ex.: dist/win-unpacked/Trilho.exe).
+const exe = process.env.TRILHO_EXE;
+const child = spawn(exe || electron, exe ? [`--remote-debugging-port=${port}`] : [root, `--remote-debugging-port=${port}`], { env: { ...process.env, TRILHO_USER_DATA: userData }, stdio: 'inherit' });
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
