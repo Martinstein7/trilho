@@ -5,7 +5,7 @@ import { go } from '../app.js';
 import { state, boards, pendingCards } from '../state.js';
 import { nextStop, boardProgress } from '../core/progress.js';
 import { lineStrip } from '../subway.js';
-import { plural } from '../ui.js';
+import { plural, joinSep } from '../ui.js';
 import { openNewBoard } from '../newboard.js';
 
 export const name = 'home';
@@ -19,7 +19,7 @@ export function render() {
     ? h('section', { class: 'hero', style: { '--line': stop.board.color } },
         h('div', { class: 'hero-line', 'aria-hidden': 'true' }, h('span', { class: 'hero-dot' })),
         h('div', { class: 'hero-body' },
-          h('p', { class: 'eyebrow' }, `Próxima parada · Linha ${stop.board.title} · Estação ${stop.index + 1} de ${stop.board.lessons.length}`),
+          h('p', { class: 'eyebrow' }, joinSep(['Próxima parada', `Linha ${stop.board.title}`, `Estação ${stop.index + 1} de ${stop.board.lessons.length}`])),
           h('h1', {}, stop.lesson.title),
           stop.lesson.objective ? h('p', { class: 'hero-objective' }, stop.lesson.objective) : null,
           h('div', { class: 'row wrap hero-actions' },

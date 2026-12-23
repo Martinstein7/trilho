@@ -165,9 +165,9 @@ function tick() {
   }
   refs.clock.textContent = formatClock(loc.remainingMs);
   const phaseText = session.technique === 'pomodoro'
-    ? `${loc.phase.kind === 'pause' ? 'Pausa' : 'Foco'} · ciclo ${loc.phase.cycle} de ${session.phases.filter((p) => p.kind === 'focus' && !p.extra).length}`
-    : `${t.label} · ${totalMinutes(session.phases)} min`;
-  refs.phase.textContent = session.paused ? `${phaseText} · pausado` : phaseText;
+    ? `${loc.phase.kind === 'pause' ? 'Pausa' : 'Foco'}, ciclo ${loc.phase.cycle} de ${session.phases.filter((p) => p.kind === 'focus' && !p.extra).length}`
+    : `${t.label}, ${totalMinutes(session.phases)} min`;
+  refs.phase.textContent = session.paused ? `${phaseText} (pausado)` : phaseText;
   refs.goal.textContent = session.goal ? `Meta: ${session.goal}` : lessonTitle();
   if (loc.ended && !session.ended) endSession();
 }

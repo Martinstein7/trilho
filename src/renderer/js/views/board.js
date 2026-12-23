@@ -1,5 +1,5 @@
 // Tela do quadro: a linha inteira na vertical, com as aulas como estações.
-import { h, promptDialog, confirmDialog, toast } from '../ui.js';
+import { h, promptDialog, confirmDialog, toast, joinSep } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
 import { state, getBoard, save } from '../state.js';
@@ -23,7 +23,7 @@ export function render({ boardId }) {
       h('span', { class: 'line-badge big' }, board.title.slice(0, 1).toUpperCase()),
       h('div', {},
         h('h1', {}, board.title),
-        h('p', { class: 'muted' }, [board.level && `Nível ${board.level}`, `${board.minutesPerSession} min por sessão`, `${p.done} de ${p.total} estações`].filter(Boolean).join(' · ')))),
+        h('p', { class: 'muted' }, joinSep([board.level && `Nível ${board.level}`, `${board.minutesPerSession} min por sessão`, `${p.done} de ${p.total} estações`])))),
     board.goal ? h('p', { class: 'board-goal' }, `Objetivo: ${board.goal}`) : null,
     h('div', { class: 'row wrap' },
       next >= 0 ? h('button', { class: 'btn line', onclick: () => go('lesson', { boardId, lessonId: board.lessons[next].id }) }, 'Continuar', icon('arrow')) : null,
