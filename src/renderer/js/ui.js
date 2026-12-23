@@ -143,3 +143,57 @@ export function pct(n) {
 export function plural(n, one, many) {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+// Menu suspenso preso a um botão. items: [{ label, icon, onSelect, danger }] ou 'sep'.
+// Fecha com Esc, clique fora, rolagem ou ao escolher; setas e Home/End navegam.
+let openMenuClose = null;
+export function openMenu(anchor, items, { iconFn = null } = {}) {
+  openMenuClose?.();
+  const buttons = [];
+  const menu = h('div', { class: 'menu', role: 'menu' },
+    items.map((it) => {
+      if (it === 'sep') return h('div', { class: 'menu-sep', role: 'separator' });
+      const b = h('button', { type: 'button', role: 'menuitem', class: `menu-item${it.danger ? ' danger' : ''}`, tabindex: '-1', onclick: () => { close(); it.onSelect(); } },
+        it.icon && iconFn ? iconFn(it.icon) : null, it.label);
+      buttons.push(b);
+      return b;
+    }));
+  const focusAt = (i) => buttons[(i + buttons.length) % buttons.length]?.focus();
+  const onKey = (e) => {
+    const i = buttons.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); close(); anchor.focus(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); focusAt(i + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); focusAt(i - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); focusAt(0); }
+    else if (e.key === 'End') { e.preventDefault(); focusAt(buttons.length - 1); }
+    else if (e.key === 'Tab') close();
+  };
+  const onDown = (e) => { if (!menu.contains(e.target) && !anchor.contains(e.target)) close(); };
+  const onScroll = (e) => { if (!menu.contains(e.target)) close(); };
+  function close() {
+    if (!menu.isConnected) return;
+    menu.remove();
+    anchor.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', onDown, true);
+    document.removeEventListener('scroll', onScroll, true);
+    window.removeEventListener('resize', close);
+    openMenuClose = null;
+  }
+  menu.addEventListener('keydown', onKey);
+  document.body.append(menu);
+  // Abaixo do botão; vira para cima ou para a esquerda se faltar espaço.
+  const r = anchor.getBoundingClientRect();
+  const m = menu.getBoundingClientRect();
+  const left = Math.min(r.left, window.innerWidth - m.width - 8);
+  const top = r.bottom + 4 + m.height > window.innerHeight - 8 ? r.top - 4 - m.height : r.bottom + 4;
+  menu.style.left = `${Math.max(8, left)}px`;
+  menu.style.top = `${Math.max(8, top)}px`;
+  anchor.setAttribute('aria-haspopup', 'menu');
+  anchor.setAttribute('aria-expanded', 'true');
+  document.addEventListener('pointerdown', onDown, true);
+  document.addEventListener('scroll', onScroll, true);
+  window.addEventListener('resize', close);
+  openMenuClose = close;
+  focusAt(0);
+  return close;
+}
