@@ -44,7 +44,7 @@
 .stop:first-child::before, .stop:last-child::after { display: none; }
 .stop.done::before, .stop.available::before, .stop.done::after { background: var(--line); }
 .station {
-  position: relative; width: 24px; height: 24px; border-radius: 50%; padding: 0; cursor: pointer;
+  position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%; padding: 0; cursor: pointer;
   background: var(--surface); border: 5px solid var(--line);
 }
 .stop.done .station { background: var(--line); }
