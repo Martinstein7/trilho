@@ -18,6 +18,12 @@ export async function ai(task, payload) {
     throw new AiError('internal', 'Algo deu errado ao falar com a IA. Tente de novo.');
   }
   if (!r?.ok) throw new AiError(r?.error?.code || 'internal', r?.error?.message || 'Erro desconhecido.');
+  // Material grande demais para um pedido: a IA leu só uma parte. Avisa quais.
+  const cut = r.data?.materials?.cut || [];
+  if (cut.length) {
+    const names = cut.slice(0, 3).map((t) => `\u201C${t}\u201D`).join(', ') + (cut.length > 3 ? ` e mais ${cut.length - 3}` : '');
+    toast(`Os materiais passaram do limite de um pedido: a IA leu só parte de ${names}.`);
+  }
   return r.data;
 }
 
