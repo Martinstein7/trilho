@@ -143,3 +143,12 @@ test('falha no meio da importação desfaz o que já tinha sido gravado', () => 
   assert.throws(() => importData(db, broken, { boards: [board], cards }), /disco cheio/);
   assert.deepEqual(repo.counts(), { boards: 0, lessons: 0, cards: 0, materials: 0 });
 });
+
+test('lê o JSON antigo pelo .bak quando o principal está corrompido', () => {
+  const d = dir();
+  const file = path.join(d, 'trilho-dados.json');
+  fs.writeFileSync(file, '{ quebrado');
+  fs.writeFileSync(file + '.bak', JSON.stringify({ boards: [] }));
+  assert.deepEqual(readJsonData(file), { boards: [] });
+  assert.equal(readJsonData(path.join(d, 'nao-existe.json')), null);
+});
