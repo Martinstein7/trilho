@@ -8,8 +8,12 @@ export default async function ({ evaluate, shot, wait, click, clickText }) {
   await clickText('Novo quadro');
   await wait(200);
   await evaluate(`document.querySelector('dialog input').value = 'Física Quântica'; document.querySelector('dialog form').requestSubmit(); return true`);
-  await wait(600);
-  let r = await evaluate(`return { toast: document.getElementById('toast').textContent, view: document.querySelector('.settings h1')?.textContent }`);
+  let r;
+  for (let i = 0; i < 30; i++) {
+    await wait(100);
+    r = await evaluate(`return { toast: document.getElementById('toast').textContent, view: document.querySelector('.settings h1')?.textContent }`);
+    if (r.view === 'Ajustes') break;
+  }
   assert(r.toast.startsWith('Sem chave do Gemini') && r.view === 'Ajustes', `aviso sem chave errado: ${JSON.stringify(r)}`);
   await shot('d01-sem-chave');
 
