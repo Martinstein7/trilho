@@ -219,3 +219,6 @@ dialog.modal::backdrop { background: rgba(10, 12, 16, 0.45); }
 .md blockquote { border-left: 4px solid var(--line); margin-left: 0; padding-left: 16px; color: var(--ink-2); }
 .md a { color: var(--line); text-underline-offset: 3px; }
 .md strong { font-weight: 700; }
+
+main#view:focus { outline: none; }
+.sep { display: inline-block; margin: 0 0.45em; color: var(--muted); }
