@@ -1,9 +1,9 @@
 // Tela da aula: materiais à esquerda, conteúdo no centro, anotações e dúvidas à direita.
 // Esta tela só é montada ao entrar nela; o timer da sessão nunca a recria.
-import { h, clear, markdown, modal, toast, confirmDialog, lineStyle } from '../ui.js';
+import { h, clear, markdown, modal, toast, confirmDialog, lineStyle, openMenu } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
-import { getLesson, setLastBoard, changed } from '../state.js';
+import { getLesson, setLastBoard, changed, settings, setSetting } from '../state.js';
 import { db, flushWrites } from '../db.js';
 import { accessText, loadAccess, confirmShare } from '../aishare.js';
 import { lessonState } from '../core/progress.js';
@@ -31,28 +31,47 @@ export function render({ boardId, lessonId, quick = false }) {
 
   // ---------- Esquerda: materiais ----------
   const materialList = h('ul', { class: 'materials' });
+  // Um só menu para trazer materiais: adicionar, YouTube e busca com IA.
+  const addBtn = h('button', { class: 'btn small', onclick: (e) => openMenu(e.currentTarget, [
+    { label: 'Adicionar link, vídeo, PDF ou texto', icon: 'plus', onSelect: () => addMaterialDialog(board, lesson, renderMaterials) },
+    { label: 'Buscar no YouTube', icon: 'video', onSelect: () => openYouTubeSearch(lesson.title) },
+    { label: 'Buscar materiais com IA', icon: 'spark', onSelect: searchWithAi },
+  ], { iconFn: icon }) }, icon('plus'), h('span', {}, 'Adicionar'));
+  async function searchWithAi() {
+    addBtn.disabled = true;
+    addBtn.lastChild.textContent = 'Buscando…';
+    try {
+      const { searchMore, rankMaterials } = await import('../flows.js');
+      const n = await searchMore(board, lesson);
+      if (n) { await rankMaterials(board, lesson); toast(`Materiais novos: ${n}.`); }
+    } catch (err) { showAiError(err); }
+    addBtn.disabled = false;
+    addBtn.lastChild.textContent = 'Adicionar';
+    renderMaterials();
+  }
+
+  // Painéis laterais recolhíveis; a escolha fica salva.
+  const panels = { left: false, right: false, ...(settings().panels || {}) };
+  const applyPanels = () => {
+    root.classList.toggle('left-closed', !!panels.left);
+    root.classList.toggle('right-closed', !!panels.right);
+  };
+  const togglePanel = (side) => {
+    panels[side] = !panels[side];
+    setSetting('panels', { ...panels });
+    applyPanels();
+  };
+  const panelBtn = (side, ic, label) => h('button', { class: 'btn ghost small icon-only panel-toggle', title: label, 'aria-label': label, onclick: () => togglePanel(side) }, icon(ic));
+  const rail = (side, ic, label, name) => h('div', { class: 'panel-rail' }, panelBtn(side, ic, label), h('span', { class: 'panel-rail-label', 'aria-hidden': 'true' }, name));
+
   const left = h('aside', { class: 'lesson-left', 'aria-label': 'Materiais' },
-    h('div', { class: 'panel-head' }, h('h3', {}, 'Materiais')),
+    h('div', { class: 'panel-head' }, h('h3', {}, 'Materiais'), addBtn, panelBtn('left', 'chevron-left', 'Recolher materiais')),
     materialList,
-    h('div', { class: 'stack-sm' },
-      h('button', { class: 'btn small', onclick: () => addMaterialDialog(board, lesson, renderMaterials) }, icon('plus'), 'Adicionar material'),
-      h('button', { class: 'btn small ghost', onclick: () => openYouTubeSearch(lesson.title) }, icon('search'), 'Buscar no YouTube'),
-      h('button', { class: 'btn small ghost', onclick: async (e) => {
-        const btn = e.currentTarget;
-        btn.disabled = true;
-        btn.lastChild.textContent = 'Buscando…';
-        try {
-          const { searchMore, rankMaterials } = await import('../flows.js');
-          const n = await searchMore(board, lesson);
-          if (n) { await rankMaterials(board, lesson); toast(`Materiais novos: ${n}.`); }
-        } catch (err) { showAiError(err); }
-        btn.disabled = false;
-        btn.lastChild.textContent = 'Buscar materiais com IA';
-        renderMaterials();
-      } }, icon('spark'), h('span', {}, 'Buscar materiais com IA'))));
+    rail('left', 'chevron-right', 'Mostrar materiais', 'Materiais'));
 
   // ---------- Direita: anotações e dúvidas ----------
-  const right = notesAndChat(board, lesson);
+  const right = notesAndChat(board, lesson, panelBtn('right', 'chevron-right', 'Recolher anotações'));
+  right.append(rail('right', 'chevron-left', 'Mostrar anotações e dúvidas', 'Anotações'));
 
   // ---------- Topo da aula ----------
   const sessionBtn = h('button', { class: 'btn line', onclick: () => askSession({ boardId, lessonId, minutes: board.minutesPerSession, color: board.color }) }, icon('play'), 'Começar sessão');
@@ -71,6 +90,7 @@ export function render({ boardId, lessonId, quick = false }) {
         closeBtn)));
 
   root.append(head, h('div', { class: 'lesson-body' }, left, center, right));
+  applyPanels();
 
   // ---------- Conteúdo ----------
   function renderContent() {
@@ -132,9 +152,25 @@ export function render({ boardId, lessonId, quick = false }) {
   }
 
   function aiLine(m) {
-    return h('div', { class: 'material-ai' },
-      h('span', { class: `ai-state${m.noAi ? ' off' : ''}` }, accessText(access[m.id], m)),
-      h('button', { class: 'link-btn', onclick: () => toggleAi(m) }, m.noAi ? 'Enviar para a IA' : 'Não enviar para a IA'));
+    const text = accessText(access[m.id], m);
+    return text ? h('p', { class: `material-ai${m.noAi ? ' off' : ''}` }, text) : null;
+  }
+
+  // Opções do material num menu só: enviar ou não para a IA e remover.
+  function moreButton(m) {
+    return h('button', { class: 'btn ghost small icon-only material-more', title: 'Opções', 'aria-label': `Opções de ${m.title}`, onclick: (e) => openMenu(e.currentTarget, [
+      { label: m.noAi ? 'Enviar para a IA' : 'Não enviar para a IA', icon: 'spark', onSelect: () => toggleAi(m) },
+      'sep',
+      { label: 'Remover material', icon: 'trash', danger: true, onSelect: () => removeMaterial(m) },
+    ], { iconFn: icon }) }, icon('more', 'icon dots'));
+  }
+
+  async function removeMaterial(m) {
+    if (!(await confirmDialog('Remover material?', m.title, 'Remover'))) return;
+    lesson.materials = lesson.materials.filter((x) => x.id !== m.id);
+    db.setMaterials(lesson);
+    changed();
+    renderMaterials();
   }
 
   function renderMaterials({ fetch = true } = {}) {
@@ -144,17 +180,10 @@ export function render({ boardId, lessonId, quick = false }) {
       sorted.length
         ? sorted.map((m) => h('li', { class: `material${m.starter ? ' starter' : ' full-only'}` },
             m.starter ? h('span', { class: 'starter-flag' }, 'Comece por aqui') : null,
-            m.fromReinforcement ? h('span', { class: 'tag' }, 'Reforço') : null,
-            materialButton(m),
+            m.fromReinforcement ? h('span', { class: 'starter-flag' }, 'Reforço') : null,
+            h('div', { class: 'material-row' }, materialButton(m), !m.fromReinforcement ? moreButton(m) : null),
             m.starter && m.reason ? h('p', { class: 'material-reason' }, m.reason) : m.note ? h('p', { class: 'material-reason' }, m.note) : null,
-            !m.fromReinforcement ? aiLine(m) : null,
-            !m.fromReinforcement ? h('button', { class: 'material-remove', title: 'Remover material', 'aria-label': `Remover ${m.title}`, onclick: async () => {
-              if (!(await confirmDialog('Remover material?', m.title, 'Remover'))) return;
-              lesson.materials = lesson.materials.filter((x) => x.id !== m.id);
-              db.setMaterials(lesson);
-              changed();
-              renderMaterials();
-            } }, icon('x')) : null))
+            !m.fromReinforcement ? aiLine(m) : null))
         : h('li', { class: 'muted empty-materials' }, 'Nenhum material ainda.'));
     if (fetch) refreshAccess();
   }
@@ -280,7 +309,7 @@ export function render({ boardId, lessonId, quick = false }) {
 }
 
 // ---------- Anotações e Tirar dúvida ----------
-function notesAndChat(board, lesson) {
+function notesAndChat(board, lesson, toggle) {
   const tabNotes = h('button', { role: 'tab', class: 'tab', 'aria-selected': 'true' }, 'Anotações');
   const tabChat = h('button', { role: 'tab', class: 'tab', 'aria-selected': 'false' }, 'Tirar dúvida');
   const status = h('span', { class: 'saved muted' }, '');
@@ -359,7 +388,7 @@ function notesAndChat(board, lesson) {
   tabNotes.addEventListener('click', () => select(false));
   tabChat.addEventListener('click', () => select(true));
 
-  const aside = h('aside', { class: 'lesson-right' }, h('div', { class: 'tabs', role: 'tablist' }, tabNotes, tabChat), notesPanel, chatPanel);
+  const aside = h('aside', { class: 'lesson-right' }, h('div', { class: 'tabs' }, h('div', { class: 'tablist', role: 'tablist' }, tabNotes, tabChat), toggle), notesPanel, chatPanel);
   aside.flush = flush;
   return aside;
 }
