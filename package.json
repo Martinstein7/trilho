@@ -43,5 +43,8 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "marked": "^18.4.4"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438"
   }
 }
