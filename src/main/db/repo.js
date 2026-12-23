@@ -75,7 +75,7 @@ export function createRepo(db) {
   }
 
   function materialOut(m) {
-    return { id: m.id, type: m.type, title: m.title, url: m.url, file: m.file, text: m.text, note: m.note, starter: !!m.starter, reason: m.reason, source: m.source };
+    return { id: m.id, type: m.type, title: m.title, url: m.url, file: m.file, text: m.text, note: m.note, starter: !!m.starter, reason: m.reason, source: m.source, noAi: !!m.no_ai };
   }
 
   function counts() {
@@ -140,12 +140,14 @@ export function createRepo(db) {
 
   // ---------- materiais ----------
   function upsertMaterial(lessonId, m, position, reinforcementId = null) {
-    q(`INSERT INTO materials (id, lesson_id, reinforcement_id, position, type, title, url, file, text, note, starter, reason, source)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    // O texto extraído (content_*) não vem da interface e nunca é sobrescrito aqui.
+    q(`INSERT INTO materials (id, lesson_id, reinforcement_id, position, type, title, url, file, text, note, starter, reason, source, no_ai)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET position = excluded.position, type = excluded.type, title = excluded.title, url = excluded.url,
-         file = excluded.file, text = excluded.text, note = excluded.note, starter = excluded.starter, reason = excluded.reason, source = excluded.source`)
+         file = excluded.file, text = excluded.text, note = excluded.note, starter = excluded.starter, reason = excluded.reason, source = excluded.source,
+         no_ai = excluded.no_ai`)
       .run(str(m.id, 80), str(lessonId, 80), reinforcementId, position, str(m.type, 20), str(m.title, 1000), str(m.url, 4000), str(m.file, 300),
-        str(m.text), str(m.note, 2000), bool(m.starter), str(m.reason, 2000), str(m.source || 'user', 20));
+        str(m.text), str(m.note, 2000), bool(m.starter), str(m.reason, 2000), str(m.source || 'user', 20), bool(m.noAi));
   }
 
   // Grava a lista de materiais da aula na ordem dada e remove os que saíram.
@@ -157,6 +159,17 @@ export function createRepo(db) {
       }
       materials.forEach((m, i) => upsertMaterial(lessonId, m, i));
     });
+  }
+
+  // Materiais da aula com o conteúdo que a IA pode ler (só no processo principal).
+  function materialsForAi(lessonId) {
+    return q(`SELECT id, type, title, url, file, text, no_ai AS noAi, content_text AS contentText, content_status AS contentStatus, content_pages AS contentPages
+              FROM materials WHERE lesson_id = ? AND reinforcement_id IS NULL ORDER BY position`).all(str(lessonId, 80))
+      .map((m) => ({ ...m, noAi: !!m.noAi }));
+  }
+
+  function setMaterialContent(id, { text = '', status, pages = null }) {
+    q('UPDATE materials SET content_text = ?, content_status = ?, content_pages = ? WHERE id = ?').run(str(text, 2_000_000), str(status, 20), int(pages), str(id, 80));
   }
 
   // ---------- anotações e conversa ----------
@@ -272,7 +285,7 @@ export function createRepo(db) {
 
   return {
     loadAll, counts, createBoardTree, saveBoard, deleteBoard, saveLesson, reorderLessons, deleteLesson,
-    setMaterials, saveNote, addChat, setQuiz, recordAttempt, setLessonProgress, setReinforcement, setReinforcementDismissed,
+    setMaterials, materialsForAi, setMaterialContent, saveNote, addChat, setQuiz, recordAttempt, setLessonProgress, setReinforcement, setReinforcementDismissed,
     saveCards, reviewCard, getSettings, setSetting, startSession, endSession, studyMinutesSince, search,
   };
 }
