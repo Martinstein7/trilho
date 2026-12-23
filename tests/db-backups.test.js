@@ -8,6 +8,7 @@ import { createRepo } from '../src/main/db/repo.js';
 import { dailyBackup, exportCopy, validateCopy, restoreCopy } from '../src/main/db/backups.js';
 import { buildBoard } from '../src/renderer/js/core/model.js';
 import { SAMPLE_BOARD } from '../src/main/sample-board.js';
+import { MIGRATIONS } from '../src/main/db/migrations.js';
 
 const setup = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trilho-bk-'));
@@ -37,7 +38,7 @@ test('exportar, validar e restaurar guardando o banco atual antes', async () => 
   let r = s.repo;
   const copy = path.join(dir, 'minha-copia.db');
   await exportCopy(db, copy);
-  assert.deepEqual(validateCopy(copy), { ok: true, version: 1, boards: 1 });
+  assert.deepEqual(validateCopy(copy), { ok: true, version: MIGRATIONS.at(-1).version, boards: 1 });
 
   r.deleteBoard(board.id);
   assert.equal(r.counts().boards, 0);

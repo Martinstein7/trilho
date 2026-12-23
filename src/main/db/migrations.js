@@ -183,4 +183,27 @@ export const MIGRATIONS = [
       END;
     `,
   },
+  {
+    version: 2,
+    name: 'conteúdo dos materiais para a IA',
+    sql: `
+      -- Texto extraído de PDFs (fica só no processo principal) e situação da extração:
+      -- '' ainda não lido, 'text' com texto, 'no_text' sem texto (escaneado), 'error' falhou.
+      ALTER TABLE materials ADD COLUMN content_text TEXT NOT NULL DEFAULT '';
+      ALTER TABLE materials ADD COLUMN content_status TEXT NOT NULL DEFAULT '';
+      ALTER TABLE materials ADD COLUMN content_pages INTEGER;
+      -- Marcado pelo aluno: este material nunca vai para a IA.
+      ALTER TABLE materials ADD COLUMN no_ai INTEGER NOT NULL DEFAULT 0;
+
+      DROP TRIGGER materials_ai;
+      DROP TRIGGER materials_au;
+      CREATE TRIGGER materials_ai AFTER INSERT ON materials BEGIN
+        INSERT INTO search_index(kind, ref_id, lesson_id, title, body) VALUES ('material', new.id, new.lesson_id, new.title, new.note || ' ' || new.text || ' ' || new.content_text || ' ' || new.url);
+      END;
+      CREATE TRIGGER materials_au AFTER UPDATE ON materials BEGIN
+        DELETE FROM search_index WHERE kind = 'material' AND ref_id = old.id;
+        INSERT INTO search_index(kind, ref_id, lesson_id, title, body) VALUES ('material', new.id, new.lesson_id, new.title, new.note || ' ' || new.text || ' ' || new.content_text || ' ' || new.url);
+      END;
+    `,
+  },
 ];

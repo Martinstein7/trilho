@@ -47,3 +47,19 @@ test('transação desfaz em erro', () => {
   assert.throws(() => transaction(db, () => { db.prepare('INSERT INTO t VALUES (?)').run(1); throw new Error('x'); }));
   assert.equal(db.prepare('SELECT count(*) n FROM t').get().n, 0);
 });
+
+test('banco da versão 1 com dados sobe para a 2 sem perder nada', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db, [MIGRATIONS[0]]);
+  db.prepare("INSERT INTO boards (id, title, color, created_at) VALUES ('b', 'Quadro', '#000000', 'x')").run();
+  db.prepare("INSERT INTO lessons (id, board_id, position, title) VALUES ('l', 'b', 0, 'Aula')").run();
+  db.prepare("INSERT INTO materials (id, lesson_id, type, title) VALUES ('m', 'l', 'pdf', 'Apostila')").run();
+  migrate(db);
+  assert.equal(userVersion(db), 2);
+  const m = db.prepare("SELECT title, content_text, content_status, no_ai FROM materials WHERE id = 'm'").get();
+  assert.deepEqual({ ...m }, { title: 'Apostila', content_text: '', content_status: '', no_ai: 0 });
+  db.prepare("UPDATE materials SET content_text = 'fotossíntese clorofila' WHERE id = 'm'").run();
+  const hit = db.prepare("SELECT ref_id FROM search_index WHERE search_index MATCH 'fotossintese'").all();
+  assert.deepEqual(hit.map((r) => r.ref_id), ['m']);
+});
