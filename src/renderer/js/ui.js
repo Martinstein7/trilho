@@ -70,8 +70,8 @@ export function toast(message, kind = 'info') {
 }
 
 // Abre um diálogo modal. build recebe close() e devolve o conteúdo.
-export function modal(build, { wide = false } = {}) {
-  const dlg = h('dialog', { class: `modal${wide ? ' wide' : ''}` });
+export function modal(build, { wide = false, color = null } = {}) {
+  const dlg = h('dialog', { class: `modal${wide ? ' wide' : ''}`, style: lineStyle(color) });
   const close = (value) => {
     dlg.close();
     dlg.remove();

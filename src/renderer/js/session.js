@@ -29,7 +29,7 @@ export function sessionFor(lessonId) {
 }
 
 // Diálogo para escolher a técnica e o tempo.
-export function askSession({ boardId, lessonId, minutes }) {
+export function askSession({ boardId, lessonId, minutes, color }) {
   const s = settings();
   return modal((close) => {
     let technique = 'pomodoro';
@@ -69,8 +69,8 @@ export function askSession({ boardId, lessonId, minutes }) {
       pomodoroFields, minutesField, goalField,
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'btn ghost', onclick: () => close(false) }, 'Cancelar'),
-        h('button', { type: 'submit', class: 'btn primary' }, icon('play'), 'Começar')));
-  });
+        h('button', { type: 'submit', class: 'btn line' }, icon('play'), 'Começar')));
+  }, { color });
 }
 
 export function startSession({ boardId, lessonId, technique, minutes, pomodoro, goal = '' }) {

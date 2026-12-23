@@ -54,7 +54,7 @@ export function render({ boardId, lessonId, quick = false }) {
   const right = notesAndChat(board, lesson);
 
   // ---------- Topo da aula ----------
-  const sessionBtn = h('button', { class: 'btn line', onclick: () => askSession({ boardId, lessonId, minutes: board.minutesPerSession }) }, icon('play'), 'Começar sessão');
+  const sessionBtn = h('button', { class: 'btn line', onclick: () => askSession({ boardId, lessonId, minutes: board.minutesPerSession, color: board.color }) }, icon('play'), 'Começar sessão');
   const head = h('header', { class: 'lesson-head' },
     h('div', { class: 'lesson-crumbs' },
       h('button', { class: 'link-btn', onclick: () => go('board', { boardId }) }, `Linha ${board.title}`),
