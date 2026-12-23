@@ -1,14 +1,27 @@
-// Tela inicial: a próxima parada em destaque, "Continuar" e as linhas dos quadros.
-import { h, lineStyle } from '../ui.js';
+// Tela inicial: a próxima parada com "Continuar", o tempo estudado na semana
+// e um mapa único com todas as linhas.
+import { h, lineStyle, plural, joinSep } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
 import { state, boards, pendingCards } from '../state.js';
 import { nextStop, boardProgress } from '../core/progress.js';
 import { lineStrip } from '../subway.js';
-import { plural, joinSep } from '../ui.js';
 import { openNewBoard } from '../newboard.js';
+import { db } from '../db.js';
+import { weekStart, formatMinutes } from '../core/dates.js';
 
 export const name = 'home';
+
+function weekStats() {
+  const el = h('p', { class: 'week' }, '\u00a0');
+  db.studyMinutesSince(weekStart().toISOString()).then((r) => {
+    const min = Math.round(r?.m || 0);
+    el.replaceChildren(...(min >= 1
+      ? ['Você estudou ', h('strong', {}, formatMinutes(min)), ` esta semana, em ${plural(r.n, 'sessão', 'sessões')}.`]
+      : ['Nenhuma sessão de estudo nesta semana ainda.']));
+  }).catch(() => el.replaceChildren());
+  return el;
+}
 
 export function render() {
   const all = boards();
@@ -31,31 +44,32 @@ export function render() {
           h('h1', {}, all.length ? 'Você chegou ao fim de todas as linhas.' : 'Crie seu primeiro quadro de estudo.'),
           h('p', { class: 'hero-objective' }, 'Diga um tema e a IA monta a trilha de aulas em ordem.'),
           h('div', { class: 'row wrap hero-actions' },
-            h('button', { class: 'btn primary big', onclick: openNewBoard }, icon('plus'), 'Novo quadro'),
-            due ? h('button', { class: 'btn big', onclick: () => go('review') }, icon('cards'), `Revisar ${plural(due, 'cartão', 'cartões')}`) : null)));
+            h('button', { class: 'btn primary big', onclick: openNewBoard }, icon('plus'), 'Novo quadro'))));
 
-  const reviewNote = due && stop
-    ? h('button', { class: 'review-note', onclick: () => go('review') },
-        icon('cards'), h('span', {}, h('strong', {}, plural(due, 'cartão para revisar', 'cartões para revisar')), ' hoje. Leva poucos minutos.'), icon('arrow'))
-    : null;
+  const stats = h('div', { class: 'home-stats' },
+    weekStats(),
+    due ? h('button', { class: 'review-note', onclick: () => go('review') }, icon('cards'), `${plural(due, 'cartão', 'cartões')} para revisar hoje`, icon('arrow')) : null);
 
-  const lines = h('section', { class: 'lines' },
+  // Mapa único: cada quadro é uma linha; só a próxima parada geral fica em destaque.
+  const map = h('section', { class: 'lines', 'aria-label': 'Mapa das linhas' },
     h('div', { class: 'section-head' },
-      h('h2', {}, 'Suas linhas'),
+      h('h2', {}, 'Mapa das linhas'),
       h('button', { class: 'btn', onclick: openNewBoard }, icon('plus'), 'Novo quadro')),
-    all.length
-      ? all.map((b) => {
-          const p = boardProgress(b);
-          return h('article', { class: 'line-card', style: lineStyle(b.color) },
-            h('div', { class: 'line-head' },
-              h('button', { class: 'line-title', onclick: () => go('board', { boardId: b.id }) },
-                h('span', { class: 'line-badge' }, b.title.slice(0, 1).toUpperCase()), b.title),
-              h('span', { class: 'muted' }, `${p.done} de ${p.total} estações`)),
-            lineStrip(b, (lesson) => go('lesson', { boardId: b.id, lessonId: lesson.id })));
-        })
-      : h('p', { class: 'muted' }, 'Nenhum quadro ainda.'));
+    h('div', { class: 'map' },
+      all.length
+        ? h('div', { class: 'map-scroll' }, all.map((b) => {
+            const p = boardProgress(b);
+            const highlight = stop && stop.board.id === b.id ? stop.index : -1;
+            return h('div', { class: 'map-row', style: lineStyle(b.color) },
+              h('button', { class: 'map-label', onclick: () => go('board', { boardId: b.id }), title: b.title },
+                h('span', { class: 'line-badge', 'aria-hidden': 'true' }, b.title.slice(0, 1).toUpperCase()),
+                h('span', { class: 'map-name' }, b.title),
+                h('span', { class: 'map-progress' }, `${p.done} de ${p.total} estações`)),
+              lineStrip(b, (lesson) => go('lesson', { boardId: b.id, lessonId: lesson.id }), { highlight, pin: highlight >= 0 ? 'Próxima parada' : '' }));
+          }))
+        : h('p', { class: 'map-empty' }, 'Nenhuma linha ainda. Crie um quadro e ele aparece aqui.')));
 
-  return h('div', { class: 'page' }, hero, reviewNote, lines);
+  return h('div', { class: 'page home' }, hero, stats, map);
 }
 
 // "Tenho 10 minutos": revisa os cartões pendentes ou abre a aula atual em 80/20 por 10 minutos.
