@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makePdf } from '../tests/helpers/pdf.js';
+import { stressData } from '../tests/e2e/fixtures/estresse.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const filter = process.argv[2] || '';
@@ -37,6 +38,8 @@ const scenarios = [
     fs.writeFileSync(path.join(dir, 'arquivos', 'apostila.pdf'), makePdf([['Fotossintese produz glicose a partir de luz.', 'Ebbinghaus mediu o esquecimento.']]));
     fs.writeFileSync(path.join(dir, 'arquivos', 'escaneado.pdf'), makePdf([[]]));
   } },
+  // Dados extremos entram pela migração da 0.1.
+  { file: 'estresse.mjs', setup: (dir) => fs.writeFileSync(path.join(dir, 'trilho-dados.json'), JSON.stringify(stressData())) },
   { file: 'migracao.mjs', setup: (dir) => fs.copyFileSync(path.join(root, 'tests', 'e2e', 'fixtures', 'dados-v01.json'), path.join(dir, 'trilho-dados.json')) },
 ];
 
