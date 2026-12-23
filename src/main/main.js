@@ -111,8 +111,10 @@ function createWindow() {
   // Antes de fechar, a interface grava o que está nos campos (ex.: anotação recém-digitada).
   // A janela só fecha quando a gravação for confirmada, ou depois de 3 segundos.
   let closeAllowed = false;
+  let rendererGone = false;
+  win.webContents.on('render-process-gone', () => { rendererGone = true; });
   win.on('close', (event) => {
-    if (closeAllowed || win.webContents.isCrashed()) return;
+    if (closeAllowed || rendererGone) return;
     event.preventDefault();
     if (win.__closing) return;
     win.__closing = true;
