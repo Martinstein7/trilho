@@ -3,7 +3,8 @@
 import { h, clear, markdown, modal, toast, confirmDialog, lineStyle } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
-import { state, getLesson, save } from '../state.js';
+import { getLesson, setLastBoard, changed } from '../state.js';
+import { db } from '../db.js';
 import { lessonState } from '../core/progress.js';
 import { makeMaterial } from '../core/model.js';
 import { youtubeId, embedUrl, watchUrl, guessType, TYPE_LABEL } from '../core/media.js';
@@ -17,8 +18,7 @@ const TYPE_ICON = { video: 'video', article: 'article', pdf: 'file', link: 'link
 export function render({ boardId, lessonId, quick = false }) {
   const { board, lesson, index } = getLesson(boardId, lessonId);
   if (!lesson) return h('div', { class: 'page' }, h('p', {}, 'Aula não encontrada.'));
-  state.data.lastBoardId = board.id;
-  save();
+  setLastBoard(board.id);
 
   const st = lessonState(board, index);
   const root = h('div', { class: 'lesson', style: lineStyle(board.color) });
@@ -99,7 +99,7 @@ export function render({ boardId, lessonId, quick = false }) {
       ? h('section', { class: 'reinforcement' },
           h('div', { class: 'row space' },
             h('h2', {}, 'Reforço'),
-            h('button', { class: 'btn small ghost', onclick: () => { rf.dismissed = true; save(); renderContent(); } }, 'Ocultar')),
+            h('button', { class: 'btn small ghost', onclick: () => { rf.dismissed = true; db.setReinforcementDismissed(lesson.id, true); renderContent(); } }, 'Ocultar')),
           rf.points?.length ? h('p', { class: 'muted' }, `Focado em: ${rf.points.join('; ')}`) : null,
           markdown(rf.content))
       : null;
@@ -121,7 +121,8 @@ export function render({ boardId, lessonId, quick = false }) {
             !m.fromReinforcement ? h('button', { class: 'material-remove', title: 'Remover material', 'aria-label': `Remover ${m.title}`, onclick: async () => {
               if (!(await confirmDialog('Remover material?', m.title, 'Remover'))) return;
               lesson.materials = lesson.materials.filter((x) => x.id !== m.id);
-              save();
+              db.setMaterials(lesson);
+              changed();
               renderMaterials();
             } }, icon('x')) : null))
         : h('li', { class: 'muted empty-materials' }, 'Nenhum material ainda.'));
@@ -185,7 +186,7 @@ export function render({ boardId, lessonId, quick = false }) {
       if (lesson.materials.some((m) => youtubeId(m.url) === id)) return toast('Esse vídeo já está na aula.');
       const title = wv.getTitle().replace(/\s*-\s*YouTube$/, '') || 'Vídeo do YouTube';
       lesson.materials.push(makeMaterial({ type: 'video', title, url: watchUrl(id), source: 'user' }));
-      save();
+      db.setMaterials(lesson);
       renderMaterials();
       toast('Vídeo adicionado à aula.');
     } }, icon('plus'), 'Adicionar à aula');
@@ -259,7 +260,7 @@ function notesAndChat(board, lesson) {
     clearTimeout(saveTimer);
     if (lesson.notes !== notes.value) {
       lesson.notes = notes.value;
-      save();
+      db.saveNote(lesson.id, lesson.notes);
     }
     status.textContent = 'Salvo';
   };
@@ -298,7 +299,9 @@ function notesAndChat(board, lesson) {
         history: lesson.chat.slice(-12),
       });
       lesson.chat.push({ role: 'model', text: answer.text });
-      save();
+      // A pergunta só fica no histórico se a resposta chegar.
+      db.addChat(lesson.id, 'user', text);
+      db.addChat(lesson.id, 'model', answer.text);
     } catch (err) {
       lesson.chat.pop();
       input.value = text;
@@ -373,7 +376,7 @@ function addMaterialDialog(board, lesson, onDone) {
         m = { type: type === 'video' ? 'video' : guessType(u), title: title.value.trim() || u, url: u };
       }
       lesson.materials.push(makeMaterial({ ...m, source: 'user' }));
-      save();
+      db.setMaterials(lesson);
       onDone();
       close(true);
       // Com chave, a IA avalia o novo material junto com os outros.
