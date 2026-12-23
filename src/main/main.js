@@ -107,6 +107,27 @@ function createWindow() {
     },
   });
   win.once('ready-to-show', () => win.show());
+
+  // Antes de fechar, a interface grava o que está nos campos (ex.: anotação recém-digitada).
+  // A janela só fecha quando a gravação for confirmada, ou depois de 3 segundos.
+  let closeAllowed = false;
+  win.on('close', (event) => {
+    if (closeAllowed || win.webContents.isCrashed()) return;
+    event.preventDefault();
+    if (win.__closing) return;
+    win.__closing = true;
+    const finish = () => {
+      if (closeAllowed) return;
+      closeAllowed = true;
+      clearTimeout(timer);
+      ipcMain.removeListener('app:close-ready', onReady);
+      if (!win.isDestroyed()) win.close();
+    };
+    const onReady = (e) => { if (e.sender === win.webContents) finish(); };
+    const timer = setTimeout(finish, 3000);
+    ipcMain.on('app:close-ready', onReady);
+    win.webContents.send('app:before-close');
+  });
   win.loadURL(`${origin}/index.html`);
 }
 
