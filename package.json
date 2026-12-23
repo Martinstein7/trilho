@@ -1,0 +1,41 @@
+{
+  "name": "trilho",
+  "productName": "Trilho",
+  "version": "0.1.0",
+  "description": "Estude qualquer tema em um lugar só",
+  "author": "Willian Martins",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "appId": "br.trilho.app",
+    "productName": "Trilho",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource-variable/overpass": "^5.3.1",
+    "dompurify": "^3.5.2",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "marked": "^18.4.4"
+  }
+}
