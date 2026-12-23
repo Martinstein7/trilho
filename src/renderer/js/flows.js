@@ -1,7 +1,8 @@
 // Fluxos que usam a IA: criar quadro, preparar aula, avaliar materiais, perguntas, nota e reforço.
 import { ai } from './ai.js';
 import { toast } from './ui.js';
-import { state, save, replaceBoard } from './state.js';
+import { state, addBoard, addCards as storeCards, setLastBoard, changed } from './state.js';
+import { db } from './db.js';
 import { buildBoard, makeMaterial, uid } from './core/model.js';
 import { newCard } from './core/srs.js';
 import { scoreToPercent } from './core/grading.js';
@@ -12,17 +13,15 @@ const preparing = new Set();
 
 export async function createBoard({ title, level, goal, minutesPerSession }) {
   const plan = await ai('plan', { title, level, goal, minutesPerSession });
-  const { board } = buildBoard({ title, level, goal, minutesPerSession, lessons: plan.lessons }, state.data.boards);
-  replaceBoard(board);
-  state.data.lastBoardId = board.id;
-  save();
+  const { board, cards } = buildBoard({ title, level, goal, minutesPerSession, lessons: plan.lessons }, state.data.boards);
+  await addBoard(board, cards);
+  setLastBoard(board.id);
   return board;
 }
 
 function addCards(board, lesson, cards) {
-  for (const c of cards || []) {
-    state.data.cards.push(newCard({ id: uid('c'), boardId: board.id, lessonId: lesson.id, front: c.front, back: c.back }));
-  }
+  const made = (cards || []).map((c) => newCard({ id: uid('c'), boardId: board.id, lessonId: lesson.id, front: c.front, back: c.back }));
+  if (made.length) storeCards(made);
 }
 
 // Primeira abertura: explicação, cartões, busca de materiais e escolha do "Comece por aqui".
@@ -34,8 +33,8 @@ export async function prepareLesson(board, lesson, onStep = () => {}) {
       onStep('Escrevendo a explicação da aula…');
       const r = await ai('content', { board: boardCtx(board), lesson: lessonCtx(lesson), minutes: board.minutesPerSession });
       lesson.content = r.content;
+      db.saveLesson(board, lesson);
       if (!state.data.cards.some((c) => c.lessonId === lesson.id)) addCards(board, lesson, r.cards);
-      save();
     }
     onStep('Procurando vídeos, artigos e PDFs e testando cada link…');
     await searchMore(board, lesson, { quiet: true });
@@ -53,12 +52,13 @@ export async function searchMore(board, lesson, { extra = '', quiet = false } = 
     const r = await ai('search', { board: boardCtx(board), lesson: lessonCtx(lesson), extra, existing });
     for (const m of r.materials) lesson.materials.push(makeMaterial({ ...m, source: 'ai' }));
     lesson.searchFailed = false;
-    save();
+    db.setMaterials(lesson);
+    db.saveLesson(board, lesson);
     if (!r.materials.length) toast('A busca não achou materiais que abrissem. Tente "Buscar no YouTube".');
     return r.materials.length;
   } catch (e) {
     lesson.searchFailed = true;
-    save();
+    db.saveLesson(board, lesson);
     toast(`${e.code === 'quota' ? 'Limite da busca atingido.' : 'A busca de materiais falhou.'} A aula continua normal; use "Buscar no YouTube" para adicionar vídeos.`, quiet ? 'info' : 'error');
     return 0;
   }
@@ -91,7 +91,8 @@ export async function rankMaterials(board, lesson) {
         m.reason = m.starter ? r.starterReason : '';
       }
     }
-    save();
+    db.setMaterials(lesson);
+    changed();
   } catch {
     // Sem avaliação, os materiais ficam na ordem em que chegaram.
   }
@@ -101,14 +102,13 @@ export async function ensureQuiz(board, lesson, { fresh = false } = {}) {
   const avoid = fresh && lesson.quiz ? lesson.quiz.map((q) => q.question) : [];
   const r = await ai('quiz', { board: boardCtx(board), lesson: lessonCtx(lesson), avoid });
   lesson.quiz = r.questions;
-  save();
+  db.setQuiz(lesson.id, lesson.quiz);
   return lesson.quiz;
 }
 
 export async function ensureCards(board, lesson) {
   const r = await ai('cards', { board: boardCtx(board), lesson: lessonCtx(lesson) });
   addCards(board, lesson, r.cards);
-  save();
   return state.data.cards.filter((c) => c.lessonId === lesson.id);
 }
 
@@ -120,13 +120,13 @@ export async function gradeExplanation(board, lesson, text) {
 // Reforço: nova explicação só dos pontos errados e materiais novos.
 export async function createReinforcement(board, lesson, { points, wrong, feedback }) {
   const r = await ai('reinforce', { board: boardCtx(board), lesson: lessonCtx(lesson), points, wrong, feedback });
-  lesson.reinforcement = { content: r.content, points, materials: [], createdAt: new Date().toISOString(), dismissed: false };
-  save();
+  lesson.reinforcement = { id: uid('rf'), content: r.content, points, materials: [], createdAt: new Date().toISOString(), dismissed: false };
+  db.setReinforcement(lesson.id, lesson.reinforcement);
   try {
     const existing = lesson.materials.map((m) => m.url).filter(Boolean);
     const s = await ai('search', { board: boardCtx(board), lesson: lessonCtx(lesson), extra: `reforçar: ${points.join('; ') || lesson.title}. Prefira explicações diferentes e introdutórias.`, existing });
     lesson.reinforcement.materials = s.materials.slice(0, 4).map((m) => makeMaterial({ ...m, source: 'ai' }));
-    save();
+    db.setReinforcement(lesson.id, lesson.reinforcement);
   } catch {
     // O reforço funciona mesmo sem materiais novos.
   }
