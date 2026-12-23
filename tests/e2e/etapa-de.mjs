@@ -49,6 +49,8 @@ export default async function ({ evaluate, shot, wait, click, clickText }) {
   await clickText('Adicionar material');
   await wait(200);
   await evaluate(`const d = document.querySelector('dialog'); d.querySelectorAll('.seg')[3].click(); d.querySelector('textarea').value = 'Meu resumo'; d.querySelector('form').requestSubmit(); return true`);
+  await wait(300);
+  await clickText('Entendi, pode enviar', 'dialog button');
   await wait(800);
   r = await evaluate(`const l = window.__trilho.state.data.boards.find(b => b.title === 'Física Quântica').lessons[0]; return { n: l.materials.length, starter: l.materials.find(m => m.starter)?.type }`);
   assert(r.n === 4 && r.starter === 'text', `material do usuário não foi avaliado: ${JSON.stringify(r)}`);
