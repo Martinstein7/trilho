@@ -1,13 +1,42 @@
 // Ajustes: chave do Gemini, tema, nota mínima, Pomodoro e modelos.
-import { h, toast, clear } from '../ui.js';
+import { h, toast, clear, confirmDialog } from '../ui.js';
 import { icon } from '../icons.js';
 import { applyTheme, go } from '../app.js';
-import { settings, save } from '../state.js';
+import { settings, setSetting, flush } from '../state.js';
 import { clampThreshold } from '../core/grading.js';
 import { DEFAULT_SETTINGS } from '../core/model.js';
 import { openNewBoard } from '../newboard.js';
 
 export const name = 'settings';
+
+const ipcMessage = (err) => String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+
+async function exportCopy() {
+  try {
+    await flush();
+    const r = await window.trilho.exportCopy();
+    if (r) toast('Cópia exportada.');
+  } catch (err) {
+    toast(`Não foi possível exportar: ${ipcMessage(err)}`, 'error');
+  }
+}
+
+async function restoreCopy() {
+  try {
+    const picked = await window.trilho.pickCopy();
+    if (!picked) return;
+    if (!picked.ok) return toast(picked.reason, 'error');
+    const ok = await confirmDialog('Restaurar esta cópia?',
+      `Tudo o que está no Trilho agora será trocado pelo conteúdo de ${picked.name} (${picked.boards} ${picked.boards === 1 ? 'quadro' : 'quadros'}). Antes, o estado atual é guardado na pasta de cópias, para você poder voltar.`,
+      'Restaurar');
+    if (!ok) return;
+    await flush();
+    await window.trilho.restoreCopy();
+    location.reload();
+  } catch (err) {
+    toast(`Não foi possível restaurar: ${ipcMessage(err)}`, 'error');
+  }
+}
 
 export async function render({ focusKey = false, newBoard = false } = {}) {
   const s = settings();
@@ -43,8 +72,7 @@ export async function render({ focusKey = false, newBoard = false } = {}) {
   const themes = [['system', 'Do sistema'], ['light', 'Claro'], ['dark', 'Escuro']];
   const themeSeg = h('div', { class: 'segmented' }, themes.map(([v, label]) =>
     h('button', { class: 'seg', 'aria-pressed': String(s.theme === v), onclick: (e) => {
-      s.theme = v;
-      save();
+      setSetting('theme', v);
       applyTheme();
       e.currentTarget.parentElement.querySelectorAll('.seg').forEach((b, i) => b.setAttribute('aria-pressed', String(themes[i][0] === v)));
     } }, label)));
@@ -54,7 +82,7 @@ export async function render({ focusKey = false, newBoard = false } = {}) {
   thr.addEventListener('change', () => {
     s.passThreshold = clampThreshold(thr.value);
     thr.value = s.passThreshold;
-    save();
+    setSetting('passThreshold', s.passThreshold);
   });
 
   // ---- Pomodoro ----
@@ -63,7 +91,7 @@ export async function render({ focusKey = false, newBoard = false } = {}) {
     el.addEventListener('change', () => {
       s.pomodoro[key] = Math.min(max, Math.max(min, Math.round(Number(el.value) || min)));
       el.value = s.pomodoro[key];
-      save();
+      setSetting('pomodoro', s.pomodoro);
     });
     return h('label', { class: 'label' }, label, el);
   };
@@ -76,7 +104,7 @@ export async function render({ focusKey = false, newBoard = false } = {}) {
       const list = ta.value.split(/\s+/).map((x) => x.trim()).filter(Boolean);
       s[key] = list.length ? list : [...DEFAULT_SETTINGS[key]];
       ta.value = s[key].join('\n');
-      save();
+      setSetting(key, s[key]);
     });
     return h('label', { class: 'label' }, label, h('small', {}, help), ta);
   };
@@ -105,6 +133,12 @@ export async function render({ focusKey = false, newBoard = false } = {}) {
       h('p', { class: 'muted' }, 'Um por linha, em ordem de preferência. Se um falhar por limite ou indisponibilidade, o próximo é usado.'),
       models('textModels', 'Texto', 'Trilha, explicações, perguntas, cartões e notas.'),
       models('searchModels', 'Busca de materiais', 'Precisam suportar a Busca Google.')),
+    h('section', { class: 'card-section' },
+      h('h2', {}, 'Cópias de segurança'),
+      h('p', { class: 'muted' }, 'O Trilho guarda sozinho uma cópia por dia (as 7 mais recentes). Você também pode exportar uma cópia para outro lugar, como um pendrive.'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', onclick: exportCopy }, 'Exportar cópia'),
+        h('button', { class: 'btn', onclick: restoreCopy }, 'Restaurar cópia'))),
     h('section', { class: 'card-section' },
       h('h2', {}, 'Quadros'),
       h('button', { class: 'btn', onclick: openNewBoard }, icon('plus'), 'Novo quadro'),
