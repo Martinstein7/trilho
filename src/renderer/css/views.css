@@ -66,11 +66,10 @@
 
 .vline { list-style: none; margin: 0 0 20px; padding: 0; }
 .vstop { position: relative; display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; padding: 0 0 26px; }
-.vstop::before { content: ''; position: absolute; left: 17px; top: 0; bottom: 0; width: 6px; background: var(--line); }
-.vstop:last-child::before { bottom: auto; height: 20px; }
-.vstop:first-child::before { top: 14px; }
-.vstop.locked::before, .vstop.available::before { background: var(--rule-strong); }
-.vstop.available::before { top: 0; }
+/* Cada estação desenha o trecho até a próxima; colorido se já foi percorrido */
+.vstop::before { content: ''; position: absolute; left: 17px; top: 14px; bottom: -14px; width: 6px; background: var(--rule-strong); }
+.vstop.done::before { background: var(--line); }
+.vstop:last-child::before { display: none; }
 .vstation { position: relative; z-index: 1; width: 26px; height: 26px; margin: 2px 0 0 7px; border-radius: 50%; background: var(--surface); border: 5px solid var(--line); }
 .vstop.done .vstation { background: var(--line); }
 .vstop.locked .vstation { border-color: var(--rule-strong); }
