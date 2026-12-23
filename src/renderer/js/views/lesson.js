@@ -1,0 +1,371 @@
+// Tela da aula: materiais à esquerda, conteúdo no centro, anotações e dúvidas à direita.
+// Esta tela só é montada ao entrar nela; o timer da sessão nunca a recria.
+import { h, clear, markdown, modal, toast, confirmDialog } from '../ui.js';
+import { icon } from '../icons.js';
+import { go } from '../app.js';
+import { state, getLesson, save } from '../state.js';
+import { lessonState } from '../core/progress.js';
+import { makeMaterial } from '../core/model.js';
+import { youtubeId, embedUrl, watchUrl, guessType, TYPE_LABEL } from '../core/media.js';
+import { askSession, startSession, sessionFor, activeSession } from '../session.js';
+import { ai, showAiError } from '../ai.js';
+
+export const name = 'lesson';
+
+const TYPE_ICON = { video: 'video', article: 'article', pdf: 'file', link: 'link', text: 'text' };
+
+export function render({ boardId, lessonId, quick = false }) {
+  const { board, lesson, index } = getLesson(boardId, lessonId);
+  if (!lesson) return h('div', { class: 'page' }, h('p', {}, 'Aula não encontrada.'));
+  state.data.lastBoardId = board.id;
+  save();
+
+  const st = lessonState(board, index);
+  const root = h('div', { class: 'lesson', style: { '--line': board.color } });
+
+  // ---------- Centro: conteúdo e visualizador ----------
+  const contentPane = h('div', { class: 'content-pane' });
+  const viewerPane = h('div', { class: 'viewer-pane', hidden: true });
+  const center = h('section', { class: 'lesson-center', 'aria-label': 'Conteúdo da aula' }, contentPane, viewerPane);
+
+  // ---------- Esquerda: materiais ----------
+  const materialList = h('ul', { class: 'materials' });
+  const left = h('aside', { class: 'lesson-left', 'aria-label': 'Materiais' },
+    h('div', { class: 'panel-head' }, h('h3', {}, 'Materiais')),
+    materialList,
+    h('div', { class: 'stack-sm' },
+      h('button', { class: 'btn small', onclick: () => addMaterialDialog(board, lesson, renderMaterials) }, icon('plus'), 'Adicionar material'),
+      h('button', { class: 'btn small ghost', onclick: () => openYouTubeSearch(lesson.title) }, icon('search'), 'Buscar no YouTube')));
+
+  // ---------- Direita: anotações e dúvidas ----------
+  const right = notesAndChat(board, lesson);
+
+  // ---------- Topo da aula ----------
+  const sessionBtn = h('button', { class: 'btn line', onclick: () => askSession({ boardId, lessonId, minutes: board.minutesPerSession }) }, icon('play'), 'Começar sessão');
+  const head = h('header', { class: 'lesson-head' },
+    h('div', { class: 'lesson-crumbs' },
+      h('button', { class: 'link-btn', onclick: () => go('board', { boardId }) }, `Linha ${board.title}`),
+      h('span', { class: 'muted' }, ` · Estação ${index + 1} de ${board.lessons.length}`),
+      st === 'locked' ? h('span', { class: 'tag' }, 'Ainda bloqueada') : null,
+      lesson.done ? h('span', { class: 'tag ok' }, 'Concluída') : null),
+    h('div', { class: 'lesson-title-row' },
+      h('h1', {}, lesson.title),
+      h('div', { class: 'row' },
+        sessionBtn,
+        h('button', { class: 'btn primary', onclick: () => go('closing', { boardId, lessonId }) }, 'Fechar aula', icon('arrow')))));
+
+  root.append(head, h('div', { class: 'lesson-body' }, left, center, right));
+
+  // ---------- Conteúdo ----------
+  function renderContent() {
+    const rf = lesson.reinforcement;
+    const keyPoints = h('section', { class: 'keypoints' },
+      h('h2', {}, 'Pontos essenciais'),
+      lesson.keyPoints.length ? h('ol', {}, lesson.keyPoints.map((p) => h('li', {}, p))) : h('p', { class: 'muted' }, 'Ainda sem pontos essenciais.'));
+    const objective = lesson.objective ? h('p', { class: 'objective' }, h('strong', {}, 'Objetivo: '), lesson.objective) : null;
+    const starter = lesson.materials.find((m) => m.starter);
+    const paretoStarter = starter
+      ? h('section', { class: 'pareto-only starter-box' },
+          h('h2', {}, 'Comece por aqui'),
+          materialButton(starter, true),
+          starter.reason ? h('p', { class: 'muted' }, starter.reason) : null)
+      : null;
+
+    let body;
+    if (lesson.content) {
+      body = h('article', { class: 'full-only' }, markdown(lesson.content));
+    } else {
+      body = h('div', { class: 'full-only prepare' },
+        h('p', {}, 'Esta aula ainda não tem explicação. A IA escreve o conteúdo e busca materiais na primeira abertura.'),
+        h('button', { class: 'btn line', onclick: () => prepare() }, icon('spark'), 'Preparar aula'));
+    }
+
+    const reinforcementBox = rf && !rf.dismissed
+      ? h('section', { class: 'reinforcement' },
+          h('div', { class: 'row space' },
+            h('h2', {}, 'Reforço'),
+            h('button', { class: 'btn small ghost', onclick: () => { rf.dismissed = true; save(); renderContent(); } }, 'Ocultar')),
+          rf.points?.length ? h('p', { class: 'muted' }, `Focado em: ${rf.points.join('; ')}`) : null,
+          markdown(rf.content))
+      : null;
+
+    clear(contentPane, h('div', { class: 'reading' }, objective, reinforcementBox, keyPoints, paretoStarter, body));
+  }
+
+  // ---------- Lista de materiais ----------
+  function renderMaterials() {
+    const all = [...lesson.materials, ...(lesson.reinforcement?.materials || []).map((m) => ({ ...m, fromReinforcement: true }))];
+    const sorted = [...all].sort((a, b) => Number(b.starter) - Number(a.starter));
+    clear(materialList,
+      sorted.length
+        ? sorted.map((m) => h('li', { class: `material${m.starter ? ' starter' : ' full-only'}` },
+            m.starter ? h('span', { class: 'starter-flag' }, 'Comece por aqui') : null,
+            m.fromReinforcement ? h('span', { class: 'tag' }, 'Reforço') : null,
+            materialButton(m),
+            m.starter && m.reason ? h('p', { class: 'material-reason' }, m.reason) : m.note ? h('p', { class: 'material-reason' }, m.note) : null,
+            !m.fromReinforcement ? h('button', { class: 'material-remove', title: 'Remover material', 'aria-label': `Remover ${m.title}`, onclick: async () => {
+              if (!(await confirmDialog('Remover material?', m.title, 'Remover'))) return;
+              lesson.materials = lesson.materials.filter((x) => x.id !== m.id);
+              save();
+              renderMaterials();
+            } }, icon('x')) : null))
+        : h('li', { class: 'muted empty-materials' }, 'Nenhum material ainda.'));
+  }
+
+  function materialButton(m, big = false) {
+    return h('button', { class: `material-open${big ? ' big' : ''}`, onclick: () => openMaterial(m) },
+      icon(TYPE_ICON[m.type] || 'link'),
+      h('span', {}, h('span', { class: 'material-title' }, m.title), h('span', { class: 'material-type' }, TYPE_LABEL[m.type] || 'Link')));
+  }
+
+  // ---------- Visualizador dentro do app ----------
+  function showContent() {
+    viewerPane.hidden = true;
+    clear(viewerPane);
+    contentPane.hidden = false;
+  }
+
+  function showViewer(title, node, externalUrl, extraActions = []) {
+    contentPane.hidden = true;
+    viewerPane.hidden = false;
+    clear(viewerPane,
+      h('div', { class: 'viewer-bar' },
+        h('button', { class: 'btn small', onclick: showContent }, icon('back'), 'Voltar ao conteúdo'),
+        h('span', { class: 'viewer-title' }, title),
+        ...extraActions,
+        externalUrl ? h('button', { class: 'btn small ghost', title: 'Abrir no navegador', onclick: () => window.trilho.openExternal(externalUrl) }, icon('external')) : null),
+      node);
+  }
+
+  function webview(src) {
+    const wv = document.createElement('webview');
+    wv.setAttribute('src', src);
+    wv.setAttribute('partition', 'persist:web');
+    wv.setAttribute('plugins', '');
+    wv.className = 'webview';
+    return wv;
+  }
+
+  function openMaterial(m) {
+    if (m.type === 'text') return showViewer(m.title, h('div', { class: 'reading' }, markdown(m.text)));
+    const vid = youtubeId(m.url);
+    if (vid) {
+      const frame = h('iframe', {
+        class: 'video', src: embedUrl(vid), title: m.title,
+        allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true,
+        referrerpolicy: 'strict-origin-when-cross-origin',
+      });
+      return showViewer(m.title, h('div', { class: 'video-wrap' }, frame), watchUrl(vid));
+    }
+    if (m.file) return showViewer(m.title, webview(`${location.origin}/arquivos/${encodeURIComponent(m.file)}`));
+    if (m.url) return showViewer(m.title, webview(m.url), m.url);
+  }
+
+  function openYouTubeSearch(query) {
+    const wv = webview(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`);
+    const addBtn = h('button', { class: 'btn small line', disabled: true, onclick: () => {
+      const url = wv.getURL();
+      const id = youtubeId(url);
+      if (!id) return;
+      if (lesson.materials.some((m) => youtubeId(m.url) === id)) return toast('Esse vídeo já está na aula.');
+      const title = wv.getTitle().replace(/\s*-\s*YouTube$/, '') || 'Vídeo do YouTube';
+      lesson.materials.push(makeMaterial({ type: 'video', title, url: watchUrl(id), source: 'user' }));
+      save();
+      renderMaterials();
+      toast('Vídeo adicionado à aula.');
+    } }, icon('plus'), 'Adicionar à aula');
+    const sync = () => { addBtn.disabled = !youtubeId(wv.getURL()); };
+    wv.addEventListener('did-navigate', sync);
+    wv.addEventListener('did-navigate-in-page', sync);
+    showViewer('Busca no YouTube', wv, null, [addBtn]);
+  }
+
+  // ---------- Preparar aula com IA ----------
+  async function prepare() {
+    clear(contentPane, h('div', { class: 'reading loading' },
+      h('p', { class: 'eyebrow' }, 'Preparando aula'),
+      h('p', {}, 'A IA está escrevendo a explicação e procurando materiais. Leva alguns segundos.'),
+      h('div', { class: 'progress-line' })));
+    try {
+      const { prepareLesson } = await import('../flows.js');
+      await prepareLesson(board, lesson, (step) => {
+        const p = contentPane.querySelector('.loading p:nth-child(2)');
+        if (p) p.textContent = step;
+        renderMaterials();
+      });
+    } catch (e) {
+      showAiError(e);
+    }
+    renderContent();
+    renderMaterials();
+  }
+
+  // ---------- 80/20 ----------
+  const applyPareto = () => {
+    const s = sessionFor(lesson.id);
+    root.classList.toggle('pareto', s?.technique === 'pareto');
+    sessionBtn.hidden = !!s;
+  };
+  const onSession = () => applyPareto();
+  const onOpenUrl = (e) => openMaterial({ type: guessType(e.detail.url), url: e.detail.url, title: e.detail.title || e.detail.url });
+  document.addEventListener('trilho:session', onSession);
+  document.addEventListener('trilho:open-url', onOpenUrl);
+
+  renderContent();
+  renderMaterials();
+  applyPareto();
+
+  if (quick && !activeSession()) startSession({ boardId, lessonId, technique: 'pareto', minutes: 10 });
+  if (!lesson.content && !lesson.preparing) queueMicrotask(() => window.trilho.keyStatus().then((k) => k.hasKey && prepare()));
+
+  return {
+    node: root,
+    leave: () => {
+      document.removeEventListener('trilho:session', onSession);
+      document.removeEventListener('trilho:open-url', onOpenUrl);
+      right.flush();
+    },
+  };
+}
+
+// ---------- Anotações e Tirar dúvida ----------
+function notesAndChat(board, lesson) {
+  const tabNotes = h('button', { role: 'tab', class: 'tab', 'aria-selected': 'true' }, 'Anotações');
+  const tabChat = h('button', { role: 'tab', class: 'tab', 'aria-selected': 'false' }, 'Tirar dúvida');
+  const status = h('span', { class: 'saved muted' }, '');
+  const notes = h('textarea', { class: 'notes', placeholder: 'Escreva aqui. Salva sozinho.', spellcheck: true });
+  notes.value = lesson.notes || '';
+  let saveTimer;
+  const flush = () => {
+    clearTimeout(saveTimer);
+    if (lesson.notes !== notes.value) {
+      lesson.notes = notes.value;
+      save();
+    }
+    status.textContent = 'Salvo';
+  };
+  notes.addEventListener('input', () => {
+    status.textContent = 'Salvando…';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 600);
+  });
+  notes.addEventListener('blur', flush);
+  const notesPanel = h('div', { class: 'tabpanel', role: 'tabpanel' }, notes, h('div', { class: 'panel-foot' }, status));
+
+  const log = h('div', { class: 'chat-log', 'aria-live': 'polite' });
+  const input = h('textarea', { class: 'field chat-input', rows: 2, placeholder: 'Pergunte sobre esta aula…' });
+  const send = h('button', { class: 'btn primary small', type: 'submit' }, 'Enviar');
+  const renderLog = () => {
+    clear(log, lesson.chat.length
+      ? lesson.chat.map((m) => h('div', { class: `msg ${m.role}` }, m.role === 'user' ? h('p', {}, m.text) : markdown(m.text)))
+      : h('p', { class: 'muted chat-empty' }, 'Tire dúvidas sobre esta aula. A IA responde com base no conteúdo e nos pontos essenciais.'));
+    log.scrollTop = log.scrollHeight;
+  };
+  const form = h('form', { class: 'chat-form', onsubmit: async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    lesson.chat.push({ role: 'user', text });
+    input.value = '';
+    renderLog();
+    send.disabled = true;
+    const typing = h('div', { class: 'msg model typing' }, h('p', {}, 'Pensando…'));
+    log.append(typing);
+    log.scrollTop = log.scrollHeight;
+    try {
+      const answer = await ai('chat', {
+        board: { title: board.title, level: board.level },
+        lesson: { title: lesson.title, objective: lesson.objective, keyPoints: lesson.keyPoints, content: lesson.content },
+        history: lesson.chat.slice(-12),
+      });
+      lesson.chat.push({ role: 'model', text: answer.text });
+      save();
+    } catch (err) {
+      lesson.chat.pop();
+      input.value = text;
+      showAiError(err);
+    }
+    send.disabled = false;
+    renderLog();
+  } }, input, send);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+  const chatPanel = h('div', { class: 'tabpanel chat', role: 'tabpanel', hidden: true }, log, form);
+  renderLog();
+
+  const select = (chat) => {
+    tabNotes.setAttribute('aria-selected', String(!chat));
+    tabChat.setAttribute('aria-selected', String(chat));
+    notesPanel.hidden = chat;
+    chatPanel.hidden = !chat;
+  };
+  tabNotes.addEventListener('click', () => select(false));
+  tabChat.addEventListener('click', () => select(true));
+
+  const aside = h('aside', { class: 'lesson-right' }, h('div', { class: 'tabs', role: 'tablist' }, tabNotes, tabChat), notesPanel, chatPanel);
+  aside.flush = flush;
+  return aside;
+}
+
+// ---------- Adicionar material ----------
+function addMaterialDialog(board, lesson, onDone) {
+  return modal((close) => {
+    let type = 'link';
+    const url = h('input', { type: 'url', class: 'field', placeholder: 'https://…' });
+    const title = h('input', { type: 'text', class: 'field', placeholder: 'Opcional' });
+    const text = h('textarea', { class: 'field', rows: 8, placeholder: 'Cole um texto, resumo ou anotação de aula' });
+    let pdf = null;
+    const pdfLabel = h('span', { class: 'muted' }, 'Nenhum arquivo escolhido');
+    const urlField = h('label', { class: 'label' }, 'Endereço', url);
+    const textField = h('label', { class: 'label' }, 'Texto', text);
+    const pdfField = h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn', onclick: async () => {
+        const r = await window.trilho.pickPdf();
+        if (r) { pdf = r; pdfLabel.textContent = r.title; if (!title.value) title.value = r.title; }
+      } }, icon('file'), 'Escolher PDF'), pdfLabel);
+    const kinds = [['link', 'Link'], ['video', 'Vídeo'], ['pdf', 'PDF'], ['text', 'Texto']];
+    const tabs = kinds.map(([k, label]) => h('button', { type: 'button', class: 'seg', 'aria-pressed': String(k === type), onclick: () => pick(k) }, label));
+    const pick = (k) => {
+      type = k;
+      kinds.forEach(([kk], i) => tabs[i].setAttribute('aria-pressed', String(kk === k)));
+      urlField.hidden = !(k === 'link' || k === 'video');
+      url.placeholder = k === 'video' ? 'https://www.youtube.com/watch?v=…' : 'https://…';
+      textField.hidden = k !== 'text';
+      pdfField.hidden = k !== 'pdf';
+    };
+    pick('link');
+    return h('form', { class: 'modal-body', onsubmit: async (e) => {
+      e.preventDefault();
+      let m;
+      if (type === 'text') {
+        if (!text.value.trim()) return text.focus();
+        m = { type: 'text', title: title.value.trim() || 'Texto', text: text.value };
+      } else if (type === 'pdf') {
+        if (!pdf) return toast('Escolha um PDF.');
+        m = { type: 'pdf', title: title.value.trim() || pdf.title, file: pdf.file };
+      } else {
+        const u = url.value.trim();
+        if (!/^https?:\/\//i.test(u)) return url.focus();
+        if (type === 'video' && !youtubeId(u)) return toast('Cole um link de vídeo do YouTube.', 'error');
+        m = { type: type === 'video' ? 'video' : guessType(u), title: title.value.trim() || u, url: u };
+      }
+      lesson.materials.push(makeMaterial({ ...m, source: 'user' }));
+      save();
+      onDone();
+      close(true);
+      // Com chave, a IA avalia o novo material junto com os outros.
+      import('../flows.js').then((f) => f.rankMaterials(board, lesson).then(onDone)).catch(() => {});
+    } },
+      h('h2', {}, 'Adicionar material'),
+      h('div', { class: 'segmented' }, tabs),
+      urlField, pdfField, textField,
+      h('label', { class: 'label' }, 'Título', title),
+      h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'btn ghost', onclick: () => close(false) }, 'Cancelar'),
+        h('button', { type: 'submit', class: 'btn primary' }, 'Adicionar')));
+  });
+}
