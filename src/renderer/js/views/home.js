@@ -6,6 +6,7 @@ import { state, boards, pendingCards } from '../state.js';
 import { nextStop, boardProgress } from '../core/progress.js';
 import { lineStrip } from '../subway.js';
 import { plural } from '../ui.js';
+import { openNewBoard } from '../newboard.js';
 
 export const name = 'home';
 
@@ -30,7 +31,7 @@ export function render() {
           h('h1', {}, all.length ? 'Você chegou ao fim de todas as linhas.' : 'Crie seu primeiro quadro de estudo.'),
           h('p', { class: 'hero-objective' }, 'Diga um tema e a IA monta a trilha de aulas em ordem.'),
           h('div', { class: 'row wrap hero-actions' },
-            h('button', { class: 'btn primary big', onclick: () => go('settings', { newBoard: true }) }, icon('plus'), 'Novo quadro'),
+            h('button', { class: 'btn primary big', onclick: openNewBoard }, icon('plus'), 'Novo quadro'),
             due ? h('button', { class: 'btn big', onclick: () => go('review') }, icon('cards'), `Revisar ${plural(due, 'cartão', 'cartões')}`) : null)));
 
   const reviewNote = due && stop
@@ -41,7 +42,7 @@ export function render() {
   const lines = h('section', { class: 'lines' },
     h('div', { class: 'section-head' },
       h('h2', {}, 'Suas linhas'),
-      h('button', { class: 'btn', onclick: () => go('settings', { newBoard: true }) }, icon('plus'), 'Novo quadro')),
+      h('button', { class: 'btn', onclick: openNewBoard }, icon('plus'), 'Novo quadro')),
     all.length
       ? all.map((b) => {
           const p = boardProgress(b);
