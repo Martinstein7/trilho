@@ -1,0 +1,145 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { openDatabase } from '../src/main/db/database.js';
+import { createRepo } from '../src/main/db/repo.js';
+import { importData, markImported, readJsonData, ImportError } from '../src/main/db/import-json.js';
+import { buildBoard } from '../src/renderer/js/core/model.js';
+import { reviewCard } from '../src/renderer/js/core/srs.js';
+import { SAMPLE_BOARD } from '../src/main/sample-board.js';
+
+const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'trilho-repo-'));
+const fresh = () => {
+  const db = openDatabase(path.join(dir(), 'trilho.db'));
+  return { db, repo: createRepo(db) };
+};
+
+test('quadro completo vai e volta do banco igual', () => {
+  const { repo } = fresh();
+  const { board, cards } = buildBoard(SAMPLE_BOARD);
+  board.lessons[0].notes = 'minha nota';
+  board.lessons[0].chat = [{ role: 'user', text: 'oi' }, { role: 'model', text: 'olá' }];
+  board.lessons[0].attempts = [{ kind: 'quiz', percent: 57, passed: false, forced: false, date: '2026-12-20T10:00:00.000Z' }];
+  board.lessons[1].reinforcement = { content: 'reforço', points: ['p1'], materials: [{ id: 'm_rf', type: 'article', title: 'R', url: 'https://r', text: '', file: '', note: '', starter: false, reason: '', source: 'ai' }], createdAt: '2026-12-21T00:00:00.000Z', dismissed: false };
+  repo.createBoardTree(board, cards);
+  const data = repo.loadAll();
+  const b = data.boards[0];
+  assert.equal(b.title, board.title);
+  assert.equal(b.lessons.length, 5);
+  assert.deepEqual(b.lessons.map((l) => l.title), board.lessons.map((l) => l.title));
+  assert.deepEqual(b.lessons[0].keyPoints, board.lessons[0].keyPoints);
+  assert.equal(b.lessons[0].quiz.length, 7);
+  assert.deepEqual(b.lessons[0].quiz[3], board.lessons[0].quiz[3]);
+  assert.deepEqual(b.lessons[0].materials.map((m) => m.id), board.lessons[0].materials.map((m) => m.id));
+  assert.equal(b.lessons[0].notes, 'minha nota');
+  assert.deepEqual(b.lessons[0].chat, board.lessons[0].chat);
+  assert.equal(b.lessons[0].attempts[0].percent, 57);
+  assert.equal(b.lessons[1].reinforcement.content, 'reforço');
+  assert.equal(b.lessons[1].reinforcement.materials[0].id, 'm_rf');
+  assert.equal(b.lessons[1].materials.length, board.lessons[1].materials.length, 'material do reforço não entra na lista da aula');
+  assert.equal(data.cards.length, 16);
+});
+
+test('operações pequenas: anotação, tentativa, materiais, cartão e ajustes', () => {
+  const { db, repo } = fresh();
+  const { board, cards } = buildBoard(SAMPLE_BOARD);
+  repo.createBoardTree(board, cards);
+  const l = board.lessons[0];
+  repo.saveNote(l.id, 'v1');
+  repo.saveNote(l.id, 'v2');
+  repo.recordAttempt(l.id, { kind: 'quiz', percent: 86, passed: true }, { done: true, forced: false, bestPercent: 86 });
+  repo.setMaterials(l.id, [l.materials[1]]);
+  const reviewed = reviewCard(cards[0], 'lembrei', '2026-12-23');
+  repo.reviewCard(reviewed, 'lembrei');
+  repo.setSetting('passThreshold', 80);
+  const data = repo.loadAll();
+  const got = data.boards[0].lessons[0];
+  assert.equal(got.notes, 'v2');
+  assert.equal(got.done, true);
+  assert.equal(got.bestPercent, 86);
+  assert.equal(got.materials.length, 1);
+  assert.equal(data.cards.find((c) => c.id === cards[0].id).due, '2026-12-24');
+  assert.equal(db.prepare('SELECT count(*) n FROM card_reviews').get().n, 1);
+  assert.equal(data.settings.passThreshold, 80);
+});
+
+test('apagar quadro apaga aulas, cartões e entradas da busca em cascata', () => {
+  const { db, repo } = fresh();
+  const { board, cards } = buildBoard(SAMPLE_BOARD);
+  repo.createBoardTree(board, cards);
+  repo.saveNote(board.lessons[0].id, 'nota');
+  repo.deleteBoard(board.id);
+  assert.deepEqual(repo.counts(), { boards: 0, lessons: 0, cards: 0, materials: 0 });
+  assert.equal(db.prepare('SELECT count(*) n FROM search_index').get().n, 0);
+  assert.equal(db.prepare('SELECT count(*) n FROM notes').get().n, 0);
+});
+
+test('busca ignora acentos e maiúsculas e acha aulas, anotações e materiais', () => {
+  const { repo } = fresh();
+  const { board, cards } = buildBoard(SAMPLE_BOARD);
+  repo.createBoardTree(board, cards);
+  repo.saveNote(board.lessons[2].id, 'Revisar a fórmula da Órbita amanhã');
+  const notes = repo.search('ORBITA formula');
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].kind, 'note');
+  assert.equal(notes[0].lessonId, board.lessons[2].id);
+  assert.equal(notes[0].boardId, board.id);
+  const lessons = repo.search('esquecimento');
+  assert.ok(lessons.some((r) => r.kind === 'lesson' && r.lessonId === board.lessons[0].id));
+  assert.ok(repo.search('Ebbinghaus').some((r) => r.kind === 'material'));
+  assert.deepEqual(repo.search('" OR 1=1 --'), []);
+  assert.deepEqual(repo.search('   '), []);
+});
+
+test('sessões de estudo somam minutos focados', () => {
+  const { repo } = fresh();
+  const { board } = buildBoard(SAMPLE_BOARD);
+  repo.createBoardTree(board, []);
+  const id = repo.startSession({ boardId: board.id, lessonId: board.lessons[0].id, technique: 'pomodoro', plannedMinutes: 50 });
+  repo.endSession(id, 23.5);
+  const s = repo.studyMinutesSince('2000-01-01');
+  assert.equal(s.m, 23.5);
+  assert.equal(s.n, 1);
+});
+
+test('importa o JSON da 0.1, confere contagens e renomeia sem apagar', () => {
+  const { repo, db } = fresh();
+  const d = dir();
+  const file = path.join(d, 'trilho-dados.json');
+  const { board, cards } = buildBoard(SAMPLE_BOARD);
+  board.lessons[0].notes = 'nota antiga';
+  const orphan = { ...cards[0], id: 'orfao', lessonId: 'nao-existe' };
+  const data = { version: 1, settings: { theme: 'dark', passThreshold: 75 }, boards: [board], cards: [...cards, orphan], lastBoardId: board.id };
+  fs.writeFileSync(file, JSON.stringify(data));
+  const counts = importData(db, repo, readJsonData(file));
+  assert.deepEqual(counts, { boards: 1, lessons: 5, cards: 16 });
+  const target = markImported(file);
+  assert.equal(fs.existsSync(file), false);
+  assert.equal(fs.existsSync(target), true);
+  const loaded = repo.loadAll();
+  assert.equal(loaded.boards[0].lessons[0].notes, 'nota antiga');
+  assert.equal(loaded.settings.theme, 'dark');
+  assert.equal(loaded.lastBoardId, board.id);
+  // Segunda importação é recusada e não mistura dados.
+  assert.throws(() => importData(db, repo, data), ImportError);
+  assert.equal(repo.counts().boards, 1);
+});
+
+test('importação com dado inválido desfaz tudo', () => {
+  const { repo, db } = fresh();
+  const { board } = buildBoard(SAMPLE_BOARD);
+  const bad = structuredClone(board);
+  bad.lessons[1].id = bad.lessons[0].id; // id repetido: viola a chave primária
+  assert.throws(() => importData(db, repo, { boards: [board, { ...bad, id: 'outro' }], cards: [] }), ImportError);
+  assert.deepEqual(repo.counts(), { boards: 0, lessons: 0, cards: 0, materials: 0 });
+});
+
+test('falha no meio da importação desfaz o que já tinha sido gravado', () => {
+  const { repo, db } = fresh();
+  const { board, cards } = buildBoard(SAMPLE_BOARD);
+  const broken = { ...repo, saveCards: () => { throw new Error('disco cheio'); } };
+  assert.throws(() => importData(db, broken, { boards: [board], cards }), /disco cheio/);
+  assert.deepEqual(repo.counts(), { boards: 0, lessons: 0, cards: 0, materials: 0 });
+});
