@@ -1,6 +1,12 @@
 // Utilitários de interface: criação de elementos, markdown seguro, avisos e diálogos.
 import { marked } from '../vendor/marked.esm.js';
 import DOMPurify from '../vendor/purify.es.mjs';
+import { lineVars } from './core/contrast.js';
+
+// Variáveis de cor da linha (fundo, texto sobre ela e texto na cor dela) para o tema atual.
+export function lineStyle(color) {
+  return color ? lineVars(color, document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light') : null;
+}
 
 // h('div', { class: 'x', onclick: fn }, 'texto', filho)
 export function h(tag, props = {}, ...children) {

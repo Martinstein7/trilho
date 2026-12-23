@@ -47,8 +47,10 @@
   --rule-strong: #b9b5aa;
   --line: #1b6fd1;
   --on-line: #ffffff;
-  --ok: #1f9d55;
-  --bad: #d7263d;
+  --line-text: #1968c4;
+  --ok: #187a42;
+  --bad: #c8233a;
+  --on-status: #ffffff;
   --warn: #b97800;
   --focus: #1b6fd1;
   --radius: 6px;
@@ -68,8 +70,10 @@
   --rule-strong: #474b53;
   --ok: #3cc178;
   --bad: #ff5a6e;
+  --on-status: #16181d;
   --warn: #e5a93a;
   --focus: #6aa8ff;
+  --line-text: #3f86d8;
   color-scheme: dark;
 }
 
@@ -115,7 +119,7 @@ a { color: inherit; }
 }
 .nav button:hover { background: var(--sunken); color: var(--ink); }
 .nav button[aria-current='page'] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); border-radius: 0; }
-.count { font-size: 12px; font-weight: 800; background: var(--bad); color: #fff; border-radius: 10px; padding: 1px 7px; }
+.count { font-size: 12px; font-weight: 800; background: var(--bad); color: var(--on-status); border-radius: 10px; padding: 1px 7px; }
 
 /* Barra da sessão: fica fora da tela da aula para o timer nunca recriar a aula */
 .sessionbar {
@@ -130,7 +134,7 @@ a { color: inherit; }
 .sessionbar .goal { font-weight: 500; opacity: 0.92; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .sessionbar .spacer { flex: 1; }
 .sessionbar .btn { background: transparent; color: var(--on-line); border-color: currentColor; }
-.sessionbar .btn:hover { background: rgba(255, 255, 255, 0.16); }
+.sessionbar .btn:hover { background: color-mix(in srgb, var(--on-line) 16%, transparent); }
 .sessionbar .btn.solid { background: var(--on-line); color: var(--line); }
 .sessionbar[data-state='ended'] { background: var(--ink); color: var(--bg); }
 .sessionbar[data-state='ended'] .btn { color: var(--bg); }
@@ -183,7 +187,7 @@ main#view { overflow: auto; min-height: 0; }
   background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: var(--radius);
   font-weight: 650; max-width: 560px; z-index: 50;
 }
-#toast[data-kind='error'] { background: var(--bad); color: #fff; }
+#toast[data-kind='error'] { background: var(--bad); color: var(--on-status); }
 
 /* Diálogos */
 dialog.modal { border: 2px solid var(--ink); border-radius: 10px; padding: 0; background: var(--surface); color: var(--ink); width: min(520px, 92vw); }
@@ -217,7 +221,7 @@ dialog.modal::backdrop { background: rgba(10, 12, 16, 0.45); }
 .md pre { background: var(--sunken); padding: 12px; border-radius: var(--radius); overflow: auto; }
 .md pre code { background: none; padding: 0; }
 .md blockquote { margin-left: 1.2em; font-style: italic; color: var(--ink-2); }
-.md a { color: var(--line); text-underline-offset: 3px; }
+.md a { color: var(--line-text); text-underline-offset: 3px; }
 .md strong { font-weight: 700; }
 
 main#view:focus { outline: none; }

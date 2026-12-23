@@ -1,5 +1,5 @@
 // Tela inicial: a próxima parada em destaque, "Continuar" e as linhas dos quadros.
-import { h } from '../ui.js';
+import { h, lineStyle } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
 import { state, boards, pendingCards } from '../state.js';
@@ -16,7 +16,7 @@ export function render() {
   const due = pendingCards().length;
 
   const hero = stop
-    ? h('section', { class: 'hero', style: { '--line': stop.board.color } },
+    ? h('section', { class: 'hero', style: lineStyle(stop.board.color) },
         h('div', { class: 'hero-line', 'aria-hidden': 'true' }, h('span', { class: 'hero-dot' })),
         h('div', { class: 'hero-body' },
           h('p', { class: 'eyebrow' }, joinSep(['Próxima parada', `Linha ${stop.board.title}`, `Estação ${stop.index + 1} de ${stop.board.lessons.length}`])),
@@ -46,7 +46,7 @@ export function render() {
     all.length
       ? all.map((b) => {
           const p = boardProgress(b);
-          return h('article', { class: 'line-card', style: { '--line': b.color } },
+          return h('article', { class: 'line-card', style: lineStyle(b.color) },
             h('div', { class: 'line-head' },
               h('button', { class: 'line-title', onclick: () => go('board', { boardId: b.id }) },
                 h('span', { class: 'line-badge' }, b.title.slice(0, 1).toUpperCase()), b.title),

@@ -1,6 +1,6 @@
 // Treino de flashcards: frente, "Mostrar resposta", depois Errei, Lembrei ou Fácil.
 // Usado no fechamento da aula e na revisão espaçada.
-import { h, clear } from './ui.js';
+import { h, clear, lineStyle } from './ui.js';
 import { reviewCard } from './core/srs.js';
 import { toDay } from './core/dates.js';
 import { state, save } from './state.js';
@@ -9,7 +9,7 @@ const RATING_LABEL = { errei: 'Errei', lembrei: 'Lembrei', facil: 'Fácil' };
 
 // cards: lista de cartões; onFinish(contagem) quando acabar.
 export function cardTrainer(cards, { onFinish, color } = {}) {
-  const box = h('div', { class: 'trainer', style: color ? { '--line': color } : null });
+  const box = h('div', { class: 'trainer', style: color ? lineStyle(color) : null });
   const queue = [...cards];
   const counts = { errei: 0, lembrei: 0, facil: 0 };
   let total = queue.length;

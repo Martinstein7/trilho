@@ -1,6 +1,6 @@
 // Sessão de estudo em andamento. Vive na barra de sessão, fora da tela da aula:
 // o tique do relógio só altera texto, nunca recria a aula (o vídeo e as anotações continuam).
-import { h, clear, modal } from './ui.js';
+import { h, clear, modal, lineStyle } from './ui.js';
 import { icon } from './icons.js';
 import { pomodoroPhases, singlePhase, locate, formatClock, totalMinutes } from './core/timer.js';
 import { settings, getLesson, save } from './state.js';
@@ -131,7 +131,7 @@ function lessonTitle() {
 function buildBar() {
   const bar = document.getElementById('sessionbar');
   const { board } = getLesson(session.boardId, session.lessonId);
-  bar.style.setProperty('--line', board?.color ?? '');
+  for (const [k, v] of Object.entries(lineStyle(board?.color) || {})) bar.style.setProperty(k, v);
   bar.hidden = false;
   bar.dataset.state = 'running';
   refs = {

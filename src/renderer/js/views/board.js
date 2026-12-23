@@ -1,5 +1,5 @@
 // Tela do quadro: a linha inteira na vertical, com as aulas como estações.
-import { h, promptDialog, confirmDialog, toast, joinSep } from '../ui.js';
+import { h, promptDialog, confirmDialog, toast, joinSep, lineStyle } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
 import { state, getBoard, save } from '../state.js';
@@ -17,7 +17,7 @@ export function render({ boardId }) {
   const next = nextLessonIndex(board);
   const rerender = () => go('board', { boardId });
 
-  const header = h('header', { class: 'board-head', style: { '--line': board.color } },
+  const header = h('header', { class: 'board-head', style: lineStyle(board.color) },
     h('button', { class: 'link-btn', onclick: () => go('home') }, 'Início'),
     h('div', { class: 'row board-title' },
       h('span', { class: 'line-badge big' }, board.title.slice(0, 1).toUpperCase()),
@@ -41,7 +41,7 @@ export function render({ boardId }) {
         go('home');
       } }, icon('trash'), 'Remover')));
 
-  const list = h('ol', { class: 'vline', style: { '--line': board.color } },
+  const list = h('ol', { class: 'vline', style: lineStyle(board.color) },
     board.lessons.map((lesson, i) => {
       const st = lessonState(board, i);
       const isNext = i === next;

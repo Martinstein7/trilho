@@ -1,5 +1,5 @@
 // Fechamento da aula: Perguntas, Explicar com as próprias palavras, Flashcards ou Só encerrar.
-import { h, clear, toast } from '../ui.js';
+import { h, clear, toast, lineStyle } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
 import { getLesson, lessonCards, save } from '../state.js';
@@ -12,7 +12,7 @@ export const name = 'closing';
 export function render({ boardId, lessonId }) {
   const { board, lesson } = getLesson(boardId, lessonId);
   if (!lesson) return h('div', { class: 'page' }, 'Aula não encontrada.');
-  const root = h('div', { class: 'page narrow closing', style: { '--line': board.color } });
+  const root = h('div', { class: 'page narrow closing', style: lineStyle(board.color) });
   const back = () => go('lesson', { boardId, lessonId });
 
   function chooser() {

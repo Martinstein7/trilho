@@ -1,6 +1,6 @@
 // Resultado: nota, revisão das respostas e o próximo passo.
 // Com a nota mínima, libera a próxima aula; abaixo, a IA cria um reforço dos pontos errados.
-import { h, clear, toast } from '../ui.js';
+import { h, clear, toast, lineStyle } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
 import { state, getLesson, replaceBoard, settings, save } from '../state.js';
@@ -33,7 +33,7 @@ export function render({ boardId, lessonId, kind, result }) {
 
   const nextIdx = nextLessonIndex(board);
   const nextLesson = board.lessons[index + 1];
-  const root = h('div', { class: 'page narrow result', style: { '--line': board.color } });
+  const root = h('div', { class: 'page narrow result', style: lineStyle(board.color) });
   const actions = h('div', { class: 'row wrap' });
   const reinforceBox = h('div');
 

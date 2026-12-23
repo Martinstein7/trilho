@@ -1,6 +1,6 @@
 // Tela da aula: materiais à esquerda, conteúdo no centro, anotações e dúvidas à direita.
 // Esta tela só é montada ao entrar nela; o timer da sessão nunca a recria.
-import { h, clear, markdown, modal, toast, confirmDialog } from '../ui.js';
+import { h, clear, markdown, modal, toast, confirmDialog, lineStyle } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
 import { state, getLesson, save } from '../state.js';
@@ -21,7 +21,7 @@ export function render({ boardId, lessonId, quick = false }) {
   save();
 
   const st = lessonState(board, index);
-  const root = h('div', { class: 'lesson', style: { '--line': board.color } });
+  const root = h('div', { class: 'lesson', style: lineStyle(board.color) });
 
   // ---------- Centro: conteúdo e visualizador ----------
   const contentPane = h('div', { class: 'content-pane' });

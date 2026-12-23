@@ -1,5 +1,5 @@
 // Linha de metrô: cada aula é uma estação, a próxima parada fica em destaque.
-import { h } from './ui.js';
+import { h, lineStyle } from './ui.js';
 import { lessonState, nextLessonIndex } from './core/progress.js';
 
 const STATE_LABEL = { done: 'concluída', available: 'liberada', locked: 'bloqueada' };
@@ -7,7 +7,7 @@ const STATE_LABEL = { done: 'concluída', available: 'liberada', locked: 'bloque
 // Linha horizontal compacta, usada na tela inicial.
 export function lineStrip(board, onStation) {
   const next = nextLessonIndex(board);
-  return h('ol', { class: 'strip', style: { '--line': board.color }, 'aria-label': `Linha ${board.title}` },
+  return h('ol', { class: 'strip', style: lineStyle(board.color), 'aria-label': `Linha ${board.title}` },
     board.lessons.map((lesson, i) => {
       const st = lessonState(board, i);
       const isNext = i === next;
