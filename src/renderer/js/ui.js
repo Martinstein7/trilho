@@ -9,7 +9,10 @@ export function h(tag, props = {}, ...children) {
     if (v == null || v === false) continue;
     if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'class') el.className = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') {
+      // Variáveis CSS (--x) precisam de setProperty.
+      for (const [p, val] of Object.entries(v)) p.startsWith('--') ? el.style.setProperty(p, val) : (el.style[p] = val);
+    }
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else if (k in el && typeof v !== 'string') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
@@ -115,6 +118,16 @@ export function debounce(fn, ms) {
     fn(...args);
   };
   return d;
+}
+
+// Junta partes de texto com um separador visual de espaçamento estável.
+export function joinSep(parts) {
+  const out = [];
+  parts.filter(Boolean).forEach((p, i) => {
+    if (i) out.push(h('span', { class: 'sep', 'aria-hidden': 'true' }, '·'));
+    out.push(p);
+  });
+  return out;
 }
 
 export function pct(n) {
