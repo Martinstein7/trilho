@@ -26,6 +26,19 @@ export function locate(phases, elapsedMs) {
   return { index: phases.length - 1, phase: phases[phases.length - 1], remainingMs: 0, ended: true };
 }
 
+// Minutos de foco já cumpridos (pausas do Pomodoro não contam).
+export function focusedMinutes(phases, elapsedMs) {
+  let acc = 0;
+  let focused = 0;
+  for (const p of phases) {
+    const len = p.minutes * 60000;
+    const done = Math.min(len, Math.max(0, elapsedMs - acc));
+    if (p.kind === 'focus') focused += done;
+    acc += len;
+  }
+  return Math.round((focused / 60000) * 10) / 10;
+}
+
 export function totalMinutes(phases) {
   return phases.reduce((s, p) => s + p.minutes, 0);
 }
