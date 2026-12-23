@@ -1,7 +1,10 @@
 /* Telas do Trilho. Espaços em múltiplos de 4px; mesmos itens, mesma altura. */
 
 /* ---------- Início ---------- */
-.home { display: grid; gap: 24px; }
+.home { display: grid; gap: 24px; max-width: 1280px; }
+/* Itens da grade não podem crescer com o conteúdo: o mapa rola por dentro, não a página. */
+.home > *, .lines, .map { min-width: 0; }
+.lines { display: grid; gap: 16px; }
 .hero {
   display: grid; grid-template-columns: 56px 1fr; gap: 8px;
   padding: 32px 32px 32px 16px;
@@ -13,7 +16,7 @@
 .hero-line::before { content: ''; position: absolute; top: -32px; bottom: -32px; width: 8px; background: var(--line); }
 .hero-dot { position: relative; margin-top: 4px; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); border: 8px solid var(--ink); }
 .hero-body { display: grid; gap: 12px; align-content: start; min-width: 0; }
-.hero h1 { font-size: var(--t-3xl); max-width: 28ch; overflow-wrap: anywhere; }
+.hero h1 { font-size: var(--t-3xl); max-width: 28ch; overflow-wrap: anywhere; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .hero-objective { font-family: var(--read); font-size: var(--t-lg); color: var(--ink-2); max-width: 60ch; }
 .hero-actions { margin-top: 8px; }
 
@@ -65,7 +68,7 @@
 .stop.locked .station { border-color: var(--rule-strong); cursor: default; }
 .stop.next .station { border: 8px solid var(--ink); }
 .stop-name {
-  font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); text-align: center; line-height: 1.3; max-width: 100%;
+  font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); text-align: center; line-height: 1.3; max-width: 100%; min-height: 2.6em;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
 }
 .stop.next .stop-name { color: var(--ink); font-weight: 700; }
@@ -138,13 +141,13 @@
 .lesson.left-closed .lesson-body { --left: 48px; }
 .lesson.right-closed .lesson-body { --right: 48px; }
 .lesson-left, .lesson-right { min-height: 0; overflow: auto; background: var(--surface); }
-.lesson-left { border-right: 1px solid var(--rule); display: grid; align-content: start; }
+.lesson-left { border-right: 1px solid var(--rule); display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; overflow-x: hidden; }
 .lesson-right { border-left: 1px solid var(--rule); display: grid; grid-template-rows: auto 1fr; }
 .lesson-center { min-height: 0; overflow: auto; position: relative; }
 
 /* Painéis recolhíveis: fechado, sobra só um trilho com o botão e o nome */
 .panel-head { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px 0 16px; }
-.panel-head h3 { flex: 1; font-size: var(--t-sm); font-weight: 700; color: var(--muted); }
+.panel-head h3 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-sm); font-weight: 700; color: var(--muted); }
 .panel-toggle { color: var(--muted); }
 .panel-rail { display: none; justify-items: center; align-content: start; gap: 12px; padding: 8px 0; }
 .panel-rail-label { writing-mode: vertical-rl; transform: rotate(180deg); font-size: var(--t-sm); font-weight: 700; color: var(--muted); }
@@ -229,7 +232,9 @@
 .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
 
 @media (max-width: 1180px) {
-  .lesson-body { --left: 232px; --right: 288px; }
+  .lesson-body { --left: 248px; --right: 280px; }
+  .hero h1 { font-size: var(--t-2xl); }
+  .hero { padding-top: 24px; padding-bottom: 24px; }
   .content-pane { padding: 24px; }
 }
 
