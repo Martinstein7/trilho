@@ -19,8 +19,9 @@ export function save() {
   document.dispatchEvent(new CustomEvent('trilho:saved'));
 }
 
+// Grava agora e devolve a promessa que só resolve depois que o principal gravou.
 export function flush() {
-  persist.flush();
+  return persist.flush();
 }
 
 export const settings = () => state.data.settings;

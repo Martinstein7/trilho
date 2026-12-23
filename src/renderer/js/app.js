@@ -5,7 +5,7 @@ import { state, loadState, settings, pendingCards, flush } from './state.js';
 import { initSession } from './session.js';
 
 const views = {};
-let current = { name: null, params: {}, leave: null };
+let current = { name: null, params: {}, leave: null, flush: null };
 
 export function registerView(name, mod) {
   views[name] = mod;
@@ -22,10 +22,11 @@ export async function go(name, params = {}) {
   }
   const view = views[name];
   const main = document.getElementById('view');
-  current = { name, params, leave: null };
+  current = { name, params, leave: null, flush: null };
   const result = await view.render(params);
   const node = result?.node ?? result;
   current.leave = result?.leave ?? null;
+  current.flush = result?.flush ?? null;
   clear(main, node);
   main.scrollTop = 0;
   main.focus({ preventScroll: true });
@@ -66,7 +67,15 @@ async function start() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   document.getElementById('brand').addEventListener('click', () => go('home'));
   document.addEventListener('trilho:saved', renderNav);
-  window.addEventListener('beforeunload', flush);
+  // Ao fechar: leva os campos da tela para o estado, grava e só então libera a janela.
+  window.trilho.onBeforeClose(async () => {
+    try {
+      current.flush?.();
+      await flush();
+    } finally {
+      window.trilho.closeReady();
+    }
+  });
 
   const modules = await Promise.all([
     import('./views/home.js'),

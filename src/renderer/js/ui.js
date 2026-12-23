@@ -121,7 +121,7 @@ export function debounce(fn, ms) {
   };
   d.flush = (...args) => {
     clearTimeout(t);
-    fn(...args);
+    return fn(...args);
   };
   return d;
 }

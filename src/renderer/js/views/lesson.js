@@ -242,6 +242,8 @@ export function render({ boardId, lessonId, quick = false }) {
       document.removeEventListener('trilho:open-url', onOpenUrl);
       right.flush();
     },
+    // Chamado ao fechar o app: o texto digitado vai para o estado na hora.
+    flush: () => right.flush(),
   };
 }
 
