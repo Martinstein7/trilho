@@ -28,6 +28,7 @@ export async function go(name, params = {}) {
   const node = result?.node ?? result;
   current.leave = result?.leave ?? null;
   current.flush = result?.flush ?? null;
+  node?.classList?.add('view-enter');
   clear(main, node);
   main.scrollTop = 0;
   main.focus({ preventScroll: true });
