@@ -46,7 +46,8 @@ export default async function ({ evaluate, shot, wait, click, clickText }) {
   await shot('d04-aula-preparada');
 
   // Material do usuário entra na avaliação
-  await clickText('Adicionar material');
+  await clickText('Adicionar', '.panel-head button');
+  await clickText('Adicionar link, vídeo, PDF ou texto', '.menu button');
   await wait(200);
   await evaluate(`const d = document.querySelector('dialog'); d.querySelectorAll('.seg')[3].click(); d.querySelector('textarea').value = 'Meu resumo'; d.querySelector('form').requestSubmit(); return true`);
   await wait(300);

@@ -10,7 +10,8 @@ export default async function ({ evaluate, wait, clickText, shot, relaunch }) {
   const lessonId = await evaluate(`return document.querySelector('.notes') && window.__trilho.state.data.boards[0].lessons[0].id`);
 
   // Texto colado: na primeira vez aparece o aviso do Gemini.
-  await clickText('Adicionar material');
+  await clickText('Adicionar', '.panel-head button');
+  await clickText('Adicionar link, vídeo, PDF ou texto', '.menu button');
   await wait(200);
   await clickText('Texto', 'dialog button');
   await evaluate(`const d = document.querySelector('dialog'); d.querySelector('textarea').value = 'Meu resumo: a curva cai rápido nas primeiras horas.'; d.querySelectorAll('input[type=text]')[0].value = 'Resumo da aula'; d.querySelector('form').requestSubmit(); return true`);
@@ -31,7 +32,7 @@ export default async function ({ evaluate, wait, clickText, shot, relaunch }) {
   let states;
   for (let i = 0; i < 40; i++) {
     await wait(150);
-    states = await evaluate(`return Object.fromEntries([...document.querySelectorAll('.material')].map((li) => [li.querySelector('.material-title')?.textContent, li.querySelector('.ai-state')?.textContent]))`);
+    states = await evaluate(`return Object.fromEntries([...document.querySelectorAll('.material')].map((li) => [li.querySelector('.material-title')?.textContent, li.querySelector('.material-ai')?.textContent]))`);
     if (states.Apostila === 'A IA leu tudo' && states.Escaneado) break;
   }
   assert(states['Resumo da aula'] === 'A IA leu tudo', `texto: ${JSON.stringify(states)}`);
@@ -62,7 +63,9 @@ export default async function ({ evaluate, wait, clickText, shot, relaunch }) {
   assert(!a1.includes('Diário') && !a1.includes('1234'), `material privado vazou: ${a1}`);
 
   // Marcar a apostila como "Não enviar para a IA" tira ela do pedido.
-  await evaluate(`const li = [...document.querySelectorAll('.material')].find((x) => x.textContent.includes('Apostila')); [...li.querySelectorAll('button')].find((b) => b.textContent === 'Não enviar para a IA').click(); return true`);
+  await evaluate(`const li = [...document.querySelectorAll('.material')].find((x) => x.textContent.includes('Apostila')); li.querySelector('.material-more').click(); return true`);
+  await wait(100);
+  await clickText('Não enviar para a IA', '.menu button');
   await wait(500);
   const a2 = await ask('E agora?');
   assert(!a2.includes('Apostila'), `material marcado ainda foi enviado: ${a2}`);

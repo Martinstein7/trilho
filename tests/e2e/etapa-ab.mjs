@@ -3,13 +3,13 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
 
 export default async function ({ evaluate, shot, wait, click, clickText }) {
   // Início com o quadro de exemplo
-  const home = await evaluate(`return { hero: document.querySelector('.hero h1')?.textContent, lines: document.querySelectorAll('.line-card').length, stops: document.querySelectorAll('.strip .stop').length }`);
+  const home = await evaluate(`return { hero: document.querySelector('.hero h1')?.textContent, lines: document.querySelectorAll('.map-row').length, stops: document.querySelectorAll('.strip .stop').length }`);
   assert(home.hero === 'A curva do esquecimento', `próxima parada errada: ${home.hero}`);
   assert(home.lines === 1 && home.stops === 5, 'linha de exemplo ausente');
   await shot('01-inicio');
 
   // Quadro
-  await click('.line-title');
+  await click('.map-label');
   await wait(300);
   const board = await evaluate(`return [...document.querySelectorAll('.vstop')].map(e => e.className)`);
   assert(board[0].includes('next') && board[1].includes('locked'), `estados errados: ${board}`);
