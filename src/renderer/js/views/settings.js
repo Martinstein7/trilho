@@ -1,0 +1,112 @@
+// Ajustes: chave do Gemini, tema, nota mínima, Pomodoro e modelos.
+import { h, toast, clear } from '../ui.js';
+import { icon } from '../icons.js';
+import { applyTheme, go } from '../app.js';
+import { settings, save } from '../state.js';
+import { clampThreshold } from '../core/grading.js';
+import { DEFAULT_SETTINGS } from '../core/model.js';
+import { openNewBoard } from '../newboard.js';
+
+export const name = 'settings';
+
+export async function render({ focusKey = false, newBoard = false } = {}) {
+  const s = settings();
+  if (newBoard) queueMicrotask(openNewBoard);
+
+  // ---- Chave ----
+  const keyBox = h('div', { class: 'stack' });
+  const keyInput = h('input', { type: 'password', class: 'field', placeholder: 'Cole sua chave aqui', autocomplete: 'off', spellcheck: false });
+  async function renderKey() {
+    const st = await window.trilho.keyStatus();
+    clear(keyBox,
+      h('p', { class: st.hasKey ? 'key-ok' : 'muted' }, st.hasKey ? `Chave salva (termina em ${st.hint}). Guardada criptografada neste computador.` : 'Nenhuma chave salva. O quadro de exemplo funciona sem chave.'),
+      h('form', { class: 'row', onsubmit: async (e) => {
+        e.preventDefault();
+        try {
+          await window.trilho.setKey(keyInput.value);
+          keyInput.value = '';
+          toast('Chave salva. Testando…');
+          const r = await window.trilho.ai('ping', {});
+          if (r.ok) toast('Chave funcionando.');
+          else toast(r.error.message, 'error');
+        } catch (err) {
+          toast(String(err.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'error');
+        }
+        renderKey();
+      } }, keyInput, h('button', { class: 'btn primary', type: 'submit' }, 'Salvar chave')),
+      st.hasKey ? h('button', { class: 'link-btn', onclick: async () => { await window.trilho.clearKey(); toast('Chave removida.'); renderKey(); } }, 'Remover chave') : null);
+    if (focusKey) keyInput.focus();
+  }
+  renderKey();
+
+  // ---- Tema ----
+  const themes = [['system', 'Do sistema'], ['light', 'Claro'], ['dark', 'Escuro']];
+  const themeSeg = h('div', { class: 'segmented' }, themes.map(([v, label]) =>
+    h('button', { class: 'seg', 'aria-pressed': String(s.theme === v), onclick: (e) => {
+      s.theme = v;
+      save();
+      applyTheme();
+      e.currentTarget.parentElement.querySelectorAll('.seg').forEach((b, i) => b.setAttribute('aria-pressed', String(themes[i][0] === v)));
+    } }, label)));
+
+  // ---- Nota mínima ----
+  const thr = h('input', { type: 'number', min: 0, max: 100, step: 5, value: s.passThreshold, class: 'field short' });
+  thr.addEventListener('change', () => {
+    s.passThreshold = clampThreshold(thr.value);
+    thr.value = s.passThreshold;
+    save();
+  });
+
+  // ---- Pomodoro ----
+  const pomo = (key, label, min, max) => {
+    const el = h('input', { type: 'number', min, max, value: s.pomodoro[key], class: 'field short' });
+    el.addEventListener('change', () => {
+      s.pomodoro[key] = Math.min(max, Math.max(min, Math.round(Number(el.value) || min)));
+      el.value = s.pomodoro[key];
+      save();
+    });
+    return h('label', { class: 'label' }, label, el);
+  };
+
+  // ---- Modelos ----
+  const models = (key, label, help) => {
+    const ta = h('textarea', { class: 'field mono', rows: 4 });
+    ta.value = s[key].join('\n');
+    ta.addEventListener('change', () => {
+      const list = ta.value.split(/\s+/).map((x) => x.trim()).filter(Boolean);
+      s[key] = list.length ? list : [...DEFAULT_SETTINGS[key]];
+      ta.value = s[key].join('\n');
+      save();
+    });
+    return h('label', { class: 'label' }, label, h('small', {}, help), ta);
+  };
+
+  return h('div', { class: 'page narrow settings' },
+    h('h1', {}, 'Ajustes'),
+    h('section', { class: 'card-section', id: 'key' },
+      h('h2', {}, 'Chave do Gemini'),
+      h('ol', { class: 'steps' },
+        h('li', {}, 'Abra o Google AI Studio e entre com sua conta Google. ',
+          h('button', { class: 'link-btn', onclick: () => window.trilho.openExternal('https://aistudio.google.com/apikey') }, 'Abrir AI Studio', icon('external', 'icon small'))),
+        h('li', {}, 'Clique em "Create API key" e copie a chave.'),
+        h('li', {}, 'Cole abaixo e salve. A chave fica criptografada neste computador e não aparece na interface.')),
+      keyBox),
+    h('section', { class: 'card-section' },
+      h('h2', {}, 'Aparência'),
+      themeSeg),
+    h('section', { class: 'card-section' },
+      h('h2', {}, 'Aprovação'),
+      h('label', { class: 'label' }, 'Nota mínima para liberar a próxima aula (%)', thr)),
+    h('section', { class: 'card-section' },
+      h('h2', {}, 'Pomodoro padrão'),
+      h('div', { class: 'grid3' }, pomo('focus', 'Foco (min)', 1, 120), pomo('pause', 'Pausa (min)', 1, 60), pomo('cycles', 'Ciclos', 1, 12))),
+    h('section', { class: 'card-section' },
+      h('h2', {}, 'Modelos do Gemini'),
+      h('p', { class: 'muted' }, 'Um por linha, em ordem de preferência. Se um falhar por limite ou indisponibilidade, o próximo é usado.'),
+      models('textModels', 'Texto', 'Trilha, explicações, perguntas, cartões e notas.'),
+      models('searchModels', 'Busca de materiais', 'Precisam suportar a Busca Google.')),
+    h('section', { class: 'card-section' },
+      h('h2', {}, 'Quadros'),
+      h('button', { class: 'btn', onclick: openNewBoard }, icon('plus'), 'Novo quadro'),
+      h('button', { class: 'link-btn', onclick: () => go('home') }, 'Voltar ao início')));
+}
