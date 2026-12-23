@@ -53,3 +53,35 @@
 .stop-name { font-size: 12.5px; font-weight: 600; color: var(--ink-2); text-align: center; line-height: 1.25; max-width: 14ch; }
 .stop.next .stop-name { color: var(--ink); font-weight: 800; }
 .stop.locked .stop-name { color: var(--muted); }
+
+/* Quadro */
+.board-head { display: grid; gap: 14px; margin-bottom: 28px; }
+.board-head .link-btn { justify-self: start; }
+.board-title { gap: 14px; align-items: center; }
+.line-badge.big { width: 44px; height: 44px; font-size: 20px; }
+.board-goal { font-family: var(--read); color: var(--ink-2); }
+.swatches { display: flex; gap: 6px; padding: 0 6px; }
+.swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1.5px var(--rule-strong); cursor: pointer; padding: 0; }
+.swatch[aria-checked='true'] { box-shadow: 0 0 0 2.5px var(--ink); }
+
+.vline { list-style: none; margin: 0 0 20px; padding: 0; }
+.vstop { position: relative; display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; padding: 0 0 26px; }
+.vstop::before { content: ''; position: absolute; left: 17px; top: 0; bottom: 0; width: 6px; background: var(--line); }
+.vstop:last-child::before { bottom: auto; height: 20px; }
+.vstop:first-child::before { top: 14px; }
+.vstop.locked::before, .vstop.available::before { background: var(--rule-strong); }
+.vstop.available::before { top: 0; }
+.vstation { position: relative; z-index: 1; width: 26px; height: 26px; margin: 2px 0 0 7px; border-radius: 50%; background: var(--surface); border: 5px solid var(--line); }
+.vstop.done .vstation { background: var(--line); }
+.vstop.locked .vstation { border-color: var(--rule-strong); }
+.vstop.next .vstation { width: 36px; height: 36px; margin: -3px 0 0 2px; border: 8px solid var(--ink); }
+.vstop-body { display: grid; gap: 4px; }
+.vstop-title { display: flex; gap: 10px; align-items: baseline; font-weight: 750; font-size: 17px; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
+.vstop-title:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
+.vstop-title:disabled { color: var(--muted); cursor: default; }
+.vstop-num { font-size: 13px; font-weight: 800; color: var(--muted); min-width: 1.2em; }
+.vstop-obj { font-family: var(--read); color: var(--ink-2); }
+.vstop-meta { font-size: 13px; color: var(--muted); }
+.vstop-meta strong { color: var(--ink); }
+.vstop-actions { display: flex; gap: 2px; align-self: start; opacity: 0.55; }
+.vstop:hover .vstop-actions, .vstop-actions:focus-within { opacity: 1; }
