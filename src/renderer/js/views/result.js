@@ -10,6 +10,7 @@ import { missedPoints } from '../core/grading.js';
 import { scheduleLessonCards } from '../core/srs.js';
 import { toDay } from '../core/dates.js';
 import { showAiError } from '../ai.js';
+import { passAnimation } from '../subway.js';
 
 export const name = 'result';
 
@@ -106,6 +107,10 @@ export function render({ boardId, lessonId, kind, result }) {
         result.missing?.length ? h('div', {}, h('h3', {}, 'O que faltou'), h('ul', {}, result.missing.map((s) => h('li', {}, s)))) : null,
         h('details', {}, h('summary', {}, 'Sua explicação'), h('p', { class: 'muted pre' }, result.text || '')));
 
+  // Aprovou: o trem anda até a próxima estação (só na primeira vez que a tela aparece).
+  const train = passed && !result.animated ? passAnimation(board, index) : null;
+  result.animated = true;
+
   clear(root,
     h('p', { class: 'eyebrow' }, lesson.title),
     h('div', { class: 'result-head' },
@@ -115,6 +120,7 @@ export function render({ boardId, lessonId, kind, result }) {
         h('p', { class: 'lead' }, passed
           ? (nextIdx === -1 ? 'Você concluiu todas as estações desta linha.' : `Os cartões desta aula entram na revisão a partir de amanhã.`)
           : `A nota mínima é ${threshold}%. Um reforço curto costuma resolver.`))),
+    train,
     actions,
     reinforceBox,
     review);
