@@ -2,7 +2,7 @@
 import { h, clear, toast, lineStyle } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
-import { getLesson, lessonCards, save } from '../state.js';
+import { getLesson, lessonCards, flush } from '../state.js';
 import { gradeQuiz } from '../core/grading.js';
 import { cardTrainer } from '../cardtrainer.js';
 import { showAiError } from '../ai.js';
@@ -27,7 +27,7 @@ export function render({ boardId, lessonId }) {
         opt('check', 'Perguntas', '7 perguntas de múltipla escolha, uma por vez, com correção explicada.', 'Vale nota', startQuiz),
         opt('chat', 'Explicar com as próprias palavras', 'Você escreve o que entendeu e a IA dá nota e aponta o que faltou.', 'Vale nota', startExplain),
         opt('cards', 'Flashcards', 'Treino rápido com os cartões da aula. Eles voltam nos próximos dias.', 'Sem nota', startCards),
-        opt('stop', 'Só encerrar por hoje', 'Tudo fica salvo. Você continua daqui depois.', null, () => { save(); toast('Até a próxima. Suas anotações estão salvas.'); go('home'); })));
+        opt('stop', 'Só encerrar por hoje', 'Tudo fica salvo. Você continua daqui depois.', null, async () => { await flush(); toast('Até a próxima. Suas anotações estão salvas.'); go('home'); })));
   }
 
   function loading(text) {

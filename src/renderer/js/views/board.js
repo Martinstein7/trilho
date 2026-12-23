@@ -2,7 +2,8 @@
 import { h, promptDialog, confirmDialog, toast, joinSep, lineStyle } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
-import { state, getBoard, save } from '../state.js';
+import { state, getBoard, changed } from '../state.js';
+import { db } from '../db.js';
 import { lessonState, nextLessonIndex, boardProgress } from '../core/progress.js';
 import { makeLesson, LINE_COLORS } from '../core/model.js';
 
@@ -29,14 +30,15 @@ export function render({ boardId }) {
       next >= 0 ? h('button', { class: 'btn line', onclick: () => go('lesson', { boardId, lessonId: board.lessons[next].id }) }, 'Continuar', icon('arrow')) : null,
       h('button', { class: 'btn', onclick: async () => {
         const t = await promptDialog('Renomear quadro', 'Nome do quadro', board.title);
-        if (t) { board.title = t; save(); rerender(); }
+        if (t) { board.title = t; db.saveBoard(board); rerender(); }
       } }, icon('edit'), 'Renomear'),
       colorPicker(board, rerender),
       h('button', { class: 'btn ghost danger', onclick: async () => {
         if (!(await confirmDialog('Remover quadro?', `"${board.title}" e todos os seus cartões serão apagados.`, 'Remover'))) return;
         state.data.boards = state.data.boards.filter((b) => b.id !== board.id);
         state.data.cards = state.data.cards.filter((c) => c.boardId !== board.id);
-        save();
+        db.deleteBoard(board.id);
+        changed();
         toast('Quadro removido.');
         go('home');
       } }, icon('trash'), 'Remover')));
@@ -58,13 +60,15 @@ export function render({ boardId }) {
         h('div', { class: 'vstop-actions' },
           h('button', { class: 'btn ghost small', title: 'Renomear aula', 'aria-label': `Renomear ${lesson.title}`, onclick: async () => {
             const t = await promptDialog('Renomear aula', 'Título da aula', lesson.title);
-            if (t) { lesson.title = t; save(); rerender(); }
+            if (t) { lesson.title = t; db.saveLesson(board, lesson); rerender(); }
           } }, icon('edit')),
           h('button', { class: 'btn ghost small', title: 'Remover aula', 'aria-label': `Remover ${lesson.title}`, onclick: async () => {
             if (!(await confirmDialog('Remover aula?', `"${lesson.title}" e seus cartões serão apagados.`, 'Remover'))) return;
             board.lessons = board.lessons.filter((l) => l.id !== lesson.id);
             state.data.cards = state.data.cards.filter((c) => c.lessonId !== lesson.id);
-            save();
+            db.deleteLesson(lesson.id);
+            db.reorderLessons(board);
+            changed();
             rerender();
           } }, icon('trash'))));
     }));
@@ -72,8 +76,9 @@ export function render({ boardId }) {
   const add = h('button', { class: 'btn', onclick: async () => {
     const t = await promptDialog('Adicionar aula', 'Título da nova aula (entra no fim da linha)', '');
     if (!t) return;
-    board.lessons.push(makeLesson({ title: t }));
-    save();
+    const lesson = makeLesson({ title: t });
+    board.lessons.push(lesson);
+    db.saveLesson(board, lesson);
     rerender();
   } }, icon('plus'), 'Adicionar aula');
 
@@ -85,7 +90,7 @@ function colorPicker(board, rerender) {
     LINE_COLORS.map((c) => h('button', {
       class: 'swatch', role: 'radio', 'aria-checked': String(board.color === c), 'aria-label': `Cor ${c}`,
       style: { background: c },
-      onclick: () => { board.color = c; save(); rerender(); },
+      onclick: () => { board.color = c; db.saveBoard(board); rerender(); },
     })));
   return sel;
 }
