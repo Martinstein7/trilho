@@ -3,7 +3,8 @@
 import { h, clear, toast, lineStyle } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
-import { state, getLesson, replaceBoard, settings, save } from '../state.js';
+import { state, getLesson, replaceBoard, settings, updateCards } from '../state.js';
+import { db } from '../db.js';
 import { recordAttempt, forcePass, nextLessonIndex } from '../core/progress.js';
 import { missedPoints } from '../core/grading.js';
 import { scheduleLessonCards } from '../core/srs.js';
@@ -11,6 +12,12 @@ import { toDay } from '../core/dates.js';
 import { showAiError } from '../ai.js';
 
 export const name = 'result';
+
+// Agenda a revisão dos cartões da aula aprovada e grava só os que mudaram.
+function scheduleCards(lessonId) {
+  const scheduled = scheduleLessonCards(state.data.cards, lessonId, toDay()).filter((c) => c.lessonId === lessonId);
+  if (scheduled.length) updateCards(scheduled);
+}
 
 export function render({ boardId, lessonId, kind, result }) {
   let { board, lesson, index } = getLesson(boardId, lessonId);
@@ -23,11 +30,9 @@ export function render({ boardId, lessonId, kind, result }) {
     replaceBoard(out.board);
     result.recorded = true;
     result.passed = out.passed;
-    if (out.passed) {
-      state.data.cards = scheduleLessonCards(state.data.cards, lessonId, toDay());
-      save();
-    }
     ({ board, lesson, index } = getLesson(boardId, lessonId));
+    db.recordAttempt(lesson, lesson.attempts.at(-1));
+    if (out.passed) scheduleCards(lessonId);
   }
   const passed = result.passed;
 
@@ -52,8 +57,8 @@ export function render({ boardId, lessonId, kind, result }) {
       h('button', { class: 'btn primary big', onclick: () => go('closing', { boardId, lessonId }) }, icon('refresh'), 'Tentar de novo'),
       h('button', { class: 'btn big', onclick: () => {
         replaceBoard(forcePass(board, lessonId));
-        state.data.cards = scheduleLessonCards(state.data.cards, lessonId, toDay());
-        save();
+        db.setProgress(getLesson(boardId, lessonId).lesson);
+        scheduleCards(lessonId);
         toast('Aula marcada como concluída.');
         const after = getLesson(boardId, lessonId);
         const nl = after.board.lessons[after.index + 1];
