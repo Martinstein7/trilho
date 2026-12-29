@@ -45,6 +45,7 @@
     "marked": "^18.4.4"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "pdfjs-dist": "^6.5.438"
   }
 }
