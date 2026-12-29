@@ -182,12 +182,16 @@ function registerIpc() {
     return { boards: out.boards, safety: path.basename(out.safety) };
   });
 
-  // Exportar anotações (Markdown ou PDF). Nos testes, grava direto em TRILHO_EXPORT_DIR.
+  // Exportar anotações (Markdown ou PDF). Nos testes (TRILHO_EXPORT_DIR=1), grava direto em <dados>/exportados.
   let lastExport = null;
   handle('export:save', async (kind, name, content) => {
+    let testDir = null;
+    if (process.env.TRILHO_USER_DATA && process.env.TRILHO_EXPORT_DIR) {
+      testDir = path.join(app.getPath('userData'), 'exportados');
+      fs.mkdirSync(testDir, { recursive: true });
+    }
     const file = await saveExport({
-      kind: String(kind), name, content,
-      testDir: process.env.TRILHO_USER_DATA ? process.env.TRILHO_EXPORT_DIR : null,
+      kind: String(kind), name, content, testDir,
       askPath: async (opts) => {
         const r = await dialog.showSaveDialog(win, { title: 'Exportar anotações', ...opts });
         return r.canceled ? null : r.filePath;
