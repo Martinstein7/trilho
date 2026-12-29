@@ -7,6 +7,9 @@ import { clampThreshold } from '../core/grading.js';
 import { DEFAULT_SETTINGS } from '../core/model.js';
 import { openNewBoard } from '../newboard.js';
 import { updateState, updateText, applyLabel, onUpdateChange, checkNow } from '../update.js';
+import { lastMaterialUse } from '../ai.js';
+
+const thousands = (n) => (n >= 1000 ? `${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : String(n));
 
 export const name = 'settings';
 
@@ -77,6 +80,22 @@ export async function render({ focusKey = false, newBoard = false } = {}) {
       applyTheme();
       e.currentTarget.parentElement.querySelectorAll('.seg').forEach((b, i) => b.setAttribute('aria-pressed', String(themes[i][0] === v)));
     } }, label)));
+
+  // ---- Uso dos materiais pela IA (economia de cota) ----
+  const budgets = [['eco', 'Econômico'], ['full', 'Completo']];
+  const BUDGET_HINT = {
+    eco: 'Vão só os trechos dos materiais ligados a cada pedido (até uns 20 mil caracteres) e os PDFs escaneados só ao criar a aula, as perguntas e os cartões. Gasta bem menos cota.',
+    full: 'Vai o máximo dos materiais em todo pedido (até 60 mil caracteres) e os PDFs escaneados sempre. As respostas podem citar mais detalhes, mas a cota acaba mais rápido.',
+  };
+  const budgetHint = h('p', { class: 'field-hint' }, BUDGET_HINT[s.aiBudget === 'full' ? 'full' : 'eco']);
+  const budgetSeg = h('div', { class: 'segmented' }, budgets.map(([v, label]) =>
+    h('button', { class: 'seg', 'aria-pressed': String((s.aiBudget === 'full' ? 'full' : 'eco') === v), onclick: (e) => {
+      setSetting('aiBudget', v);
+      budgetHint.textContent = BUDGET_HINT[v];
+      e.currentTarget.parentElement.querySelectorAll('.seg').forEach((b, i) => b.setAttribute('aria-pressed', String(budgets[i][0] === v)));
+    } }, label)));
+  const use = lastMaterialUse();
+  const useLine = use ? h('p', { class: 'muted' }, `No último pedido com materiais, a IA recebeu ${thousands(use.sent)} de ${thousands(use.total)} caracteres (${use.total ? Math.round((use.sent / use.total) * 100) : 0}%).`) : null;
 
   // ---- Nota mínima ----
   const thr = h('input', { type: 'number', min: 0, max: 100, step: 5, value: s.passThreshold, class: 'field short' });
@@ -162,6 +181,9 @@ export async function render({ focusKey = false, newBoard = false } = {}) {
     h('section', { class: 'card-section' },
       h('h2', {}, 'Pomodoro padrão'),
       h('div', { class: 'grid3' }, pomo('focus', 'Foco (min)', 1, 120), pomo('pause', 'Pausa (min)', 1, 60), pomo('cycles', 'Ciclos', 1, 12))),
+    h('section', { class: 'card-section', id: 'budget' },
+      h('h2', {}, 'Uso dos materiais pela IA'),
+      budgetSeg, budgetHint, useLine),
     h('section', { class: 'card-section' },
       h('h2', {}, 'Modelos do Gemini'),
       h('p', { class: 'muted' }, 'Um por linha, em ordem de preferência. Se um falhar por limite ou indisponibilidade, o próximo é usado.'),
