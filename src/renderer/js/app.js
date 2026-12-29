@@ -73,6 +73,10 @@ async function start() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   document.getElementById('brand').addEventListener('click', () => go('home'));
   document.addEventListener('trilho:saved', renderNav);
+  // Clique no aviso do lembrete ou no menu da bandeja: abre a tela pedida.
+  window.trilho.onNavigate((view) => { if (views[view]) go(view); });
+  // Ao esconder na bandeja: grava o que está nos campos.
+  window.trilho.onFlush(() => { try { current.flush?.(); } finally { flush(); } });
   // Ao fechar: leva os campos da tela para o estado, grava e só então libera a janela.
   window.trilho.onBeforeClose(async () => {
     try {
