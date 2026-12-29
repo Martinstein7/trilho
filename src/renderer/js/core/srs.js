@@ -4,8 +4,8 @@ import { addDays, toDay } from './dates.js';
 
 export const RATINGS = ['errei', 'lembrei', 'facil'];
 
-export function newCard({ id, boardId, lessonId, front, back }) {
-  return { id, boardId, lessonId, front, back, due: null, interval: 0, ease: 2.5, reps: 0, lapses: 0 };
+export function newCard({ id, boardId, lessonId, front, back, point = '' }) {
+  return { id, boardId, lessonId, front, back, point, due: null, interval: 0, ease: 2.5, reps: 0, lapses: 0 };
 }
 
 // Devolve uma cópia do cartão com a próxima data de revisão.

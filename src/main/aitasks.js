@@ -29,7 +29,7 @@ export function normalizeQuiz(r) {
 }
 
 export function normalizeCards(r) {
-  return { cards: list(r?.cards).map((c) => ({ front: s(c.front, 400), back: s(c.back, 800) })).filter((c) => c.front && c.back).slice(0, 10) };
+  return { cards: list(r?.cards).map((c) => ({ front: s(c.front, 400), back: s(c.back, 800), point: s(c.point, 300) })).filter((c) => c.front && c.back).slice(0, 10) };
 }
 
 export function normalizeGrade(r) {

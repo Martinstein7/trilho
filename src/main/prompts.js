@@ -37,7 +37,7 @@ Cada aula tem um objetivo claro e 3 ou 4 pontos essenciais (o que realmente prec
   content: ({ board, lesson, minutes }) => ({
     schema: obj({
       content: str('Explicação da aula em markdown'),
-      cards: arr(obj({ front: str('Pergunta curta'), back: str('Resposta curta') }), { minItems: 4, maxItems: 8 }),
+      cards: arr(obj({ front: str('Pergunta curta'), back: str('Resposta curta'), point: str('O ponto essencial que o cartão cobre, copiado da lista') }), { minItems: 4, maxItems: 8 }),
     }),
     prompt: `${ctx(board, lesson)}
 
@@ -46,7 +46,7 @@ Escreva a explicação desta aula para ler em uns ${Math.max(5, Math.round((minu
 - Cubra todos os pontos essenciais, com exemplos concretos e uma analogia quando ajudar.
 - Use seções ## curtas. Termine com "## Na prática" com 2 ou 3 dicas ou um mini exercício.
 - Não repita o título da aula no início.
-Crie também de 4 a 8 flashcards cobrindo os pontos essenciais.`,
+Crie também de 4 a 8 flashcards cobrindo os pontos essenciais. Em "point", copie exatamente o texto do ponto essencial que o cartão cobre.`,
   }),
 
   quiz: ({ board, lesson, avoid = [] }) => ({
@@ -73,13 +73,13 @@ Crie exatamente 7 perguntas de múltipla escolha, com 4 opções cada e só uma 
   }),
 
   cards: ({ board, lesson }) => ({
-    schema: obj({ cards: arr(obj({ front: str(), back: str() }), { minItems: 4, maxItems: 8 }) }),
+    schema: obj({ cards: arr(obj({ front: str(), back: str(), point: str('O ponto essencial que o cartão cobre, copiado da lista') }), { minItems: 4, maxItems: 8 }) }),
     prompt: `${ctx(board, lesson)}
 
 Conteúdo:
 ${(lesson.content || '').slice(0, 10000)}
 
-Crie de 4 a 8 flashcards para revisão espaçada: frente com uma pergunta curta e verso com a resposta curta. Cubra os pontos essenciais.`,
+Crie de 4 a 8 flashcards para revisão espaçada: frente com uma pergunta curta e verso com a resposta curta. Cubra os pontos essenciais. Em "point", copie exatamente o texto do ponto essencial que o cartão cobre.`,
   }),
 
   grade: ({ board, lesson, text }) => ({

@@ -21,7 +21,7 @@ export async function createBoard({ title, level, goal, minutesPerSession }) {
 }
 
 function addCards(board, lesson, cards) {
-  const made = (cards || []).map((c) => newCard({ id: uid('c'), boardId: board.id, lessonId: lesson.id, front: c.front, back: c.back }));
+  const made = (cards || []).map((c) => newCard({ id: uid('c'), boardId: board.id, lessonId: lesson.id, front: c.front, back: c.back, point: c.point || '' }));
   if (made.length) storeCards(made);
 }
 
