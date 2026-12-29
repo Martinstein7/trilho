@@ -89,7 +89,19 @@ export function render({ boardId, lessonId, quick = false }) {
       h('h1', {}, lesson.title),
       h('div', { class: 'row' },
         sessionBtn,
-        closeBtn)));
+        closeBtn,
+        h('button', { class: 'btn ghost icon-only lesson-more', title: 'Editar aula', 'aria-label': 'Editar aula', onclick: (e) => openMenu(e.currentTarget, [
+          { label: 'Refazer com a IA', icon: 'spark', onSelect: redo },
+          { label: 'Dividir em duas', icon: 'cards', onSelect: split },
+        ], { iconFn: icon }) }, icon('more', 'icon dots')))));
+  async function redo() {
+    const { redoDialog } = await import('../trackedit.js');
+    if (await redoDialog(board, lesson)) { renderContent(); right.renderCards(); }
+  }
+  async function split() {
+    const { splitDialog } = await import('../trackedit.js');
+    if (await splitDialog(board, lesson)) go('lesson', { boardId, lessonId });
+  }
 
   root.append(head, h('div', { class: 'lesson-body' }, left, center, right));
   applyPanels();
