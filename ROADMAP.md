@@ -18,6 +18,5 @@
 ## Mais para frente
 
 - Escolher o provedor de IA: entrar com a conta pelo OpenRouter (OAuth) ou usar chave do Claude ou da OpenAI.
-
 - Assinatura digital do instalador (tira o alerta do Windows; precisa de certificado pago).
 - Sincronizar entre computadores.
