@@ -21,6 +21,12 @@ export default async function ({ evaluate, shot, wait }) {
   await shot('x03-video');
 
   await evaluate(`document.querySelector('.viewer-bar .btn').click(); [...document.querySelectorAll('.material-open')].find(b => b.textContent.includes('PDF de teste')).click(); return true`);
+  // PDF do aluno abre no visualizador próprio (com grifos); o padrão do Chromium fica a um clique.
+  let pages = 0;
+  for (let i = 0; i < 40 && !pages; i++) { await wait(150); pages = await evaluate(`return document.querySelectorAll('.viewer-pane .pdf-page canvas[width]').length`); }
+  assert(pages >= 1, 'o visualizador de PDF não desenhou a página');
+  await shot('x04-pdf-grifos');
+  await evaluate(`[...document.querySelectorAll('.viewer-bar button')].find((b) => b.textContent.includes('Visualizador padrão')).click(); return true`);
   await wait(3000);
   const p = await evaluate(`const w = document.querySelector('.viewer-pane webview'); return { src: w?.getAttribute('src'), url: w?.getURL?.() }`);
   assert(p.src?.includes('/arquivos/teste.pdf'), `PDF não abriu: ${JSON.stringify(p)}`);
