@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 import { state, loadState, settings, pendingCards, flush } from './state.js';
 import { initSession, saveActiveSession } from './session.js';
 import { initSearch } from './search.js';
+import { initUpdates } from './update.js';
 
 const views = {};
 let current = { name: null, params: {}, leave: null, flush: null };
@@ -67,6 +68,7 @@ async function start() {
   applyTheme();
   initSession(go);
   initSearch(go);
+  initUpdates();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   document.getElementById('brand').addEventListener('click', () => go('home'));
   document.addEventListener('trilho:saved', renderNav);

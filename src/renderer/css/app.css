@@ -223,6 +223,19 @@ textarea.field { height: auto; padding: 8px 12px; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
 #toast[data-kind='error'] { background: var(--bad); color: var(--on-status); }
 
+/* Aviso de versão nova */
+.update-note {
+  position: fixed; right: 24px; bottom: 24px; z-index: 40; width: min(360px, calc(100vw - 48px));
+  background: var(--surface); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius-lg);
+  padding: 16px; display: grid; gap: 8px;
+  animation: modal-in var(--med) var(--ease);
+}
+.update-note[hidden] { display: none; }
+.update-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: var(--t-md); }
+.update-title .icon { transform: rotate(-90deg); }
+.update-msg { color: var(--ink-2); font-size: var(--t-sm); }
+.update-note .row { margin-top: 4px; }
+
 /* Diálogos */
 dialog.modal { border: 2px solid var(--ink); border-radius: var(--radius-lg); padding: 0; background: var(--surface); color: var(--ink); width: min(520px, 92vw); }
 dialog.modal[open] { animation: modal-in var(--med) var(--ease); }
