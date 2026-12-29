@@ -326,3 +326,11 @@ dialog.modal::backdrop { background: rgba(10, 12, 16, 0.45); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Atalhos ---------- */
+.shortcuts section + section { margin-top: 16px; }
+.shortcuts h3 { font-size: var(--t-sm); color: var(--muted); margin: 0 0 6px; }
+.shortcuts dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; align-items: center; }
+.shortcuts dt { display: flex; gap: 3px; align-items: center; }
+.shortcuts dd { margin: 0; }
+.shortcuts kbd { color: var(--ink); }

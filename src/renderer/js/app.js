@@ -5,6 +5,7 @@ import { state, loadState, settings, pendingCards, flush } from './state.js';
 import { initSession, saveActiveSession } from './session.js';
 import { initSearch } from './search.js';
 import { initUpdates } from './update.js';
+import { initShortcuts } from './shortcuts.js';
 
 const views = {};
 let current = { name: null, params: {}, leave: null, flush: null };
@@ -43,8 +44,9 @@ export function currentView() {
 export function renderNav() {
   const nav = document.getElementById('nav');
   const due = pendingCards().length;
+  const order = ['home', 'review', 'progress', 'settings'];
   const item = (name, label, ic, extra) =>
-    h('button', { type: 'button', 'aria-current': current.name === name ? 'page' : null, onclick: () => go(name) }, icon(ic), label, extra);
+    h('button', { type: 'button', title: `${label} (Ctrl+${order.indexOf(name) + 1})`, 'aria-current': current.name === name ? 'page' : null, onclick: () => go(name) }, icon(ic), label, extra);
   clear(nav,
     item('home', 'Início', 'arrow'),
     item('review', 'Revisão', 'cards', due ? h('span', { class: 'count', title: 'Cartões para hoje' }, String(due)) : null),
@@ -70,6 +72,7 @@ async function start() {
   initSession(go);
   initSearch(go);
   initUpdates();
+  initShortcuts(go);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   document.getElementById('brand').addEventListener('click', () => go('home'));
   document.addEventListener('trilho:saved', renderNav);

@@ -57,7 +57,8 @@ export function findShortcut(event, groups) {
   const typing = isTyping(event.target);
   for (let g = groups.length - 1; g >= 0; g -= 1) {
     for (const sc of groups[g].items) {
-      if (sc.when && !sc.when()) continue;
+      // Sem run: aparece só na ajuda (o atalho é tratado em outro lugar, ex.: Ctrl+K).
+      if (!sc.run || (sc.when && !sc.when())) continue;
       for (const spec of sc.keys) {
         if (typing && !allowedWhileTyping(spec)) continue;
         if (matches(event, spec)) return sc;
