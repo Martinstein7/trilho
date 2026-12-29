@@ -11,6 +11,7 @@ import { makeMaterial } from '../core/model.js';
 import { youtubeId, embedUrl, watchUrl, guessType, TYPE_LABEL } from '../core/media.js';
 import { askSession, startSession, sessionFor, activeSession } from '../session.js';
 import { ai, showAiError } from '../ai.js';
+import { bindKeys } from '../shortcuts.js';
 
 export const name = 'lesson';
 
@@ -289,10 +290,28 @@ export function render({ boardId, lessonId, quick = false }) {
   document.addEventListener('trilho:session', onSession);
   document.addEventListener('trilho:open-url', onOpenUrl);
 
+  // ---------- Atalhos ----------
+  const neighbor = (d) => board.lessons[index + d];
+  const openPanel = (side) => { if (panels[side]) togglePanel(side); };
+  bindKeys(root, 'Aula', [
+    { keys: ['n'], label: 'Escrever nas anotações', run: () => { openPanel('right'); right.showNotes(); } },
+    { keys: ['d'], label: 'Tirar dúvida com a IA', run: () => { openPanel('right'); right.showChat(); } },
+    { keys: ['m'], label: 'Adicionar material', run: () => { openPanel('left'); addBtn.click(); } },
+    { keys: ['['], label: 'Mostrar ou recolher os materiais', run: () => togglePanel('left') },
+    { keys: [']'], label: 'Mostrar ou recolher as anotações', run: () => togglePanel('right') },
+    { keys: ['s'], label: 'Começar sessão', run: () => sessionBtn.click(), when: () => !sessionBtn.hidden },
+    { keys: ['f'], label: 'Fechar aula', run: () => (closeBtn.hidden ? document.querySelector('#sessionbar .btn.solid') : closeBtn)?.click() },
+    { keys: ['Alt+ArrowLeft'], label: 'Aula anterior', run: () => go('lesson', { boardId, lessonId: neighbor(-1).id }), when: () => !!neighbor(-1) },
+    { keys: ['Alt+ArrowRight'], label: 'Próxima aula', run: () => go('lesson', { boardId, lessonId: neighbor(1).id }), when: () => !!neighbor(1) },
+    { keys: ['Escape'], label: 'Sair do campo de texto ou voltar ao conteúdo', run: (e) => {
+      if (e.target.closest?.('input, textarea')) e.target.blur();
+      else if (!viewerPane.hidden) showContent();
+    } },
+  ]);
+
   renderContent();
   renderMaterials();
   applyPareto();
-
   if (quick && !activeSession()) startSession({ boardId, lessonId, technique: 'pareto', minutes: 10 });
   if (!lesson.content) queueMicrotask(() => window.trilho.keyStatus().then((k) => k.hasKey && prepare()));
 
@@ -390,6 +409,8 @@ function notesAndChat(board, lesson, toggle) {
 
   const aside = h('aside', { class: 'lesson-right' }, h('div', { class: 'tabs' }, h('div', { class: 'tablist', role: 'tablist' }, tabNotes, tabChat), toggle), notesPanel, chatPanel);
   aside.flush = flush;
+  aside.showNotes = () => { select(false); notes.focus(); };
+  aside.showChat = () => { select(true); input.focus(); };
   return aside;
 }
 
