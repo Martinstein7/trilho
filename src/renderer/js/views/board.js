@@ -32,6 +32,7 @@ export function render({ boardId }) {
         const t = await promptDialog('Renomear quadro', 'Nome do quadro', board.title);
         if (t) { board.title = t; db.saveBoard(board); rerender(); }
       } }, icon('edit'), 'Renomear'),
+      h('button', { class: 'btn', onclick: async () => { const { exportNotesDialog } = await import('../exportnotes.js'); exportNotesDialog(board); } }, icon('file'), 'Exportar anotações'),
       colorPicker(board, rerender),
       h('button', { class: 'btn ghost danger', onclick: async () => {
         if (!(await confirmDialog('Remover quadro?', `"${board.title}" e todos os seus cartões serão apagados.`, 'Remover'))) return;
