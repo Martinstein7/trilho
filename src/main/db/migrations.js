@@ -206,7 +206,7 @@ export const MIGRATIONS = [
       END;
     `,
   },
-{
+  {
     version: 3,
     name: 'respostas por ponto e ponto dos cartões',
     sql: `
@@ -224,6 +224,26 @@ export const MIGRATIONS = [
       CREATE INDEX answers_created ON answers(created_at);
       ALTER TABLE cards ADD COLUMN point TEXT NOT NULL DEFAULT '';
       CREATE INDEX card_reviews_at ON card_reviews(reviewed_at);
+    `,
+  },
+  {
+    version: 4,
+    name: 'cartões feitos à mão e grifos nos PDFs',
+    sql: `
+      -- Quem fez o cartão: 'ai', 'user' (à mão) ou 'highlight' (de um trecho grifado).
+      -- Ao refazer uma aula, só os cartões da IA são trocados.
+      ALTER TABLE cards ADD COLUMN source TEXT NOT NULL DEFAULT 'ai';
+      -- Trechos grifados num PDF da aula. rects: retângulos em fração da página (0 a 1).
+      CREATE TABLE highlights (
+        id TEXT PRIMARY KEY,
+        lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+        material_id TEXT NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
+        page INTEGER NOT NULL,
+        text TEXT NOT NULL,
+        rects TEXT NOT NULL DEFAULT '[]',
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX highlights_material ON highlights(material_id, page);
     `,
   },
 ];

@@ -77,3 +77,17 @@ test('banco da versão 2 ganha respostas e ponto dos cartões', () => {
   db.prepare("DELETE FROM lessons WHERE id = 'l'").run();
   assert.equal(db.prepare('SELECT count(*) AS n FROM answers').get().n, 0);
 });
+test('banco da versão 3 ganha origem dos cartões e grifos', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  migrate(db, MIGRATIONS.slice(0, 3));
+  db.prepare("INSERT INTO boards (id, title, color, created_at) VALUES ('b', 'Quadro', '#000000', 'x')").run();
+  db.prepare("INSERT INTO lessons (id, board_id, position, title) VALUES ('l', 'b', 0, 'Aula')").run();
+  db.prepare("INSERT INTO materials (id, lesson_id, type, title) VALUES ('m', 'l', 'pdf', 'Apostila')").run();
+  db.prepare("INSERT INTO cards (id, board_id, lesson_id, front, back) VALUES ('c', 'b', 'l', 'F', 'V')").run();
+  migrate(db);
+  assert.equal(db.prepare("SELECT source FROM cards WHERE id = 'c'").get().source, 'ai');
+  db.prepare("INSERT INTO highlights (id, lesson_id, material_id, page, text, created_at) VALUES ('h', 'l', 'm', 1, 'trecho', 'x')").run();
+  db.prepare("DELETE FROM materials WHERE id = 'm'").run();
+  assert.equal(db.prepare('SELECT count(*) AS n FROM highlights').get().n, 0);
+});
