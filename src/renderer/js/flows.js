@@ -7,9 +7,9 @@ import { buildBoard, makeMaterial, uid } from './core/model.js';
 import { newCard } from './core/srs.js';
 import { scoreToPercent } from './core/grading.js';
 
-const boardCtx = (b) => ({ title: b.title, level: b.level, goal: b.goal });
+export const boardCtx = (b) => ({ title: b.title, level: b.level, goal: b.goal });
 // O id da aula deixa o processo principal juntar os materiais dela ao pedido.
-const lessonCtx = (l) => ({ id: l.id, title: l.title, objective: l.objective, keyPoints: l.keyPoints, content: l.content });
+export const lessonCtx = (l) => ({ id: l.id, title: l.title, objective: l.objective, keyPoints: l.keyPoints, content: l.content });
 const preparing = new Set();
 
 export async function createBoard({ title, level, goal, minutesPerSession }) {
