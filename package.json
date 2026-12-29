@@ -11,7 +11,7 @@
     "start": "electron .",
     "test": "node --test \"tests/*.test.js\"",
     "e2e": "node tools/e2e-all.mjs",
-    "dist": "electron-builder --win"
+    "dist": "electron-builder --win --publish never"
   },
   "build": {
     "appId": "br.trilho.app",
@@ -24,6 +24,9 @@
       "buildResources": "build",
       "output": "dist"
     },
+    "portable": {
+      "artifactName": "Trilho-${version}-portatil.${ext}"
+    },
     "win": {
       "icon": "build/icon.png",
       "target": [
@@ -31,7 +34,15 @@
         "portable"
       ]
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Martinstein7",
+        "repo": "trilho"
+      }
+    ],
     "nsis": {
+      "artifactName": "Trilho-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     }
