@@ -38,6 +38,11 @@ const scenarios = [
   { file: 'cartoes.mjs' },
   { file: 'exportar.mjs', env: { TRILHO_EXPORT_DIR: '1' } },
   { file: 'trilha.mjs', env: { TRILHO_FAKE_AI: '1' } },
+  { file: 'grifos.mjs', setup: (dir) => {
+    fs.mkdirSync(path.join(dir, 'arquivos'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'arquivos', 'apostila.pdf'), makePdf([['Fotossintese produz glicose a partir de luz.', 'Ebbinghaus mediu o esquecimento.'], ['Segunda pagina com texto.']]));
+    fs.writeFileSync(path.join(dir, 'arquivos', 'escaneado.pdf'), makePdf([[]]));
+  } },
   // Dados da 0.1 na pasta: a primeira abertura migra para o SQLite.
   // PDFs na pasta de arquivos: um com texto e um sem texto (como escaneado).
   { file: 'materiais-ia.mjs', env: { TRILHO_FAKE_AI: '1' }, setup: (dir) => {
