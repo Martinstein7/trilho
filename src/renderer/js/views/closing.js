@@ -6,6 +6,7 @@ import { getLesson, lessonCards, flush } from '../state.js';
 import { gradeQuiz } from '../core/grading.js';
 import { cardTrainer } from '../cardtrainer.js';
 import { showAiError } from '../ai.js';
+import { bindKeys } from '../shortcuts.js';
 
 export const name = 'closing';
 
@@ -16,18 +17,25 @@ export function render({ boardId, lessonId }) {
   const back = () => go('lesson', { boardId, lessonId });
 
   function chooser() {
-    const opt = (ic, title, text, tag, onclick) =>
-      h('button', { class: 'close-option', onclick }, icon(ic), h('span', {}, h('strong', {}, title), h('span', {}, text)), tag ? h('span', { class: 'tag' }, tag) : null);
+    const choices = [
+      ['check', 'Perguntas', '7 perguntas de múltipla escolha, uma por vez, com correção explicada.', 'Vale nota', startQuiz],
+      ['chat', 'Explicar com as próprias palavras', 'Você escreve o que entendeu e a IA dá nota e aponta o que faltou.', 'Vale nota', startExplain],
+      ['cards', 'Flashcards', 'Treino rápido com os cartões da aula. Eles voltam nos próximos dias.', 'Sem nota', startCards],
+      ['stop', 'Só encerrar por hoje', 'Tudo fica salvo. Você continua daqui depois.', null, async () => { await flush(); toast('Até a próxima. Suas anotações estão salvas.'); go('home'); }],
+    ];
+    const opt = (ic, title, text, tag, onclick, n) =>
+      h('button', { class: 'close-option', onclick }, icon(ic), h('span', {}, h('strong', {}, title), h('span', {}, text)), tag ? h('span', { class: 'tag' }, tag) : h('span'), h('kbd', { 'aria-hidden': 'true' }, String(n)));
+    const options = h('div', { class: 'close-options' }, choices.map((c, i) => opt(...c, i + 1)));
     clear(root,
       h('button', { class: 'link-btn', onclick: back }, 'Voltar para a aula'),
       h('p', { class: 'eyebrow' }, 'Fechamento'),
       h('h1', {}, lesson.title),
       h('p', { class: 'lead' }, 'Como você quer fechar esta aula?'),
-      h('div', { class: 'close-options' },
-        opt('check', 'Perguntas', '7 perguntas de múltipla escolha, uma por vez, com correção explicada.', 'Vale nota', startQuiz),
-        opt('chat', 'Explicar com as próprias palavras', 'Você escreve o que entendeu e a IA dá nota e aponta o que faltou.', 'Vale nota', startExplain),
-        opt('cards', 'Flashcards', 'Treino rápido com os cartões da aula. Eles voltam nos próximos dias.', 'Sem nota', startCards),
-        opt('stop', 'Só encerrar por hoje', 'Tudo fica salvo. Você continua daqui depois.', null, async () => { await flush(); toast('Até a próxima. Suas anotações estão salvas.'); go('home'); })));
+      options);
+    bindKeys(options, 'Fechamento', [
+      ...choices.map(([, title, , , onclick], i) => ({ keys: [String(i + 1)], label: title, run: onclick })),
+      { keys: ['Escape'], label: 'Voltar para a aula', run: back },
+    ]);
   }
 
   function loading(text) {
@@ -80,11 +88,16 @@ export function render({ boardId, lessonId }) {
         next.hidden = false;
         next.focus();
       } }, h('span', { class: 'option-letter' }, 'ABCD'[idx]), h('span', {}, text)));
+      const optionsBox = h('div', { class: 'options' }, options);
+      bindKeys(optionsBox, 'Perguntas', [
+        ...options.map((b, idx) => ({ keys: [String(idx + 1), 'abcd'[idx]], label: `Escolher a opção ${'ABCD'[idx]}`, run: () => b.click(), when: () => chosen === null })),
+        { keys: ['Enter', 'ArrowRight'], label: i === quiz.length - 1 ? 'Ver resultado' : 'Próxima pergunta', run: () => next.click(), when: () => !next.hidden },
+      ]);
       clear(root,
         h('div', { class: 'quiz-progress', 'aria-hidden': 'true' }, quiz.map((_, j) => h('span', { class: j < i ? 'done' : j === i ? 'now' : '' }))),
         h('p', { class: 'eyebrow' }, `Pergunta ${i + 1} de ${quiz.length}`),
         h('h2', { class: 'question' }, q.question),
-        h('div', { class: 'options' }, options),
+        optionsBox,
         feedback,
         h('div', { class: 'row end' }, next));
       options[0].focus();

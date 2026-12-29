@@ -256,7 +256,7 @@
 .lead { font-family: var(--read); font-size: var(--t-lg); color: var(--ink-2); }
 .close-options { display: grid; gap: 8px; }
 .close-option {
-  display: grid; grid-template-columns: 24px 1fr auto; gap: 16px; align-items: start; text-align: left;
+  display: grid; grid-template-columns: 24px 1fr auto auto; gap: 16px; align-items: start; text-align: left;
   padding: 20px; border-radius: var(--radius-lg); border: 1.5px solid var(--rule); background: var(--surface); cursor: pointer;
 }
 .close-option:hover { border-color: var(--line); background: color-mix(in srgb, var(--line) 6%, var(--surface)); }
