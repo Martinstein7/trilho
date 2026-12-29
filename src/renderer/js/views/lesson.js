@@ -366,7 +366,7 @@ export function render({ boardId, lessonId, quick = false }) {
 // ---------- Anotações e Tirar dúvida ----------
 function notesAndChat(board, lesson, toggle) {
   const tabNotes = h('button', { role: 'tab', class: 'tab', 'aria-selected': 'true' }, 'Anotações');
-  const tabChat = h('button', { role: 'tab', class: 'tab', 'aria-selected': 'false' }, 'Tirar dúvida');
+  const tabChat = h('button', { role: 'tab', class: 'tab', 'aria-selected': 'false', title: 'Tirar dúvida com a IA' }, 'Dúvidas');
   const tabCards = h('button', { role: 'tab', class: 'tab', 'aria-selected': 'false' }, 'Cartões');
   const status = h('span', { class: 'saved muted' }, '');
   const notes = h('textarea', { class: 'notes', placeholder: 'Escreva aqui. Salva sozinho.', spellcheck: true });

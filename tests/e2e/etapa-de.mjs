@@ -57,7 +57,7 @@ export default async function ({ evaluate, shot, wait, click, clickText }) {
   assert(r.n === 4 && r.starter === 'text', `material do usuário não foi avaliado: ${JSON.stringify(r)}`);
 
   // Tirar dúvida
-  await clickText('Tirar dúvida', '.tab');
+  await clickText('Dúvidas', '.tab');
   await evaluate(`const t = document.querySelector('.chat-input'); t.value = 'O que é um fóton?'; document.querySelector('.chat-form').requestSubmit(); return true`);
   await wait(600);
   r = await evaluate(`return [...document.querySelectorAll('.msg')].map(m => m.className + ':' + m.textContent)`);
