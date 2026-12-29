@@ -1,6 +1,6 @@
 // Conduz o app pelo protocolo de depuração do Chromium para testes de ponta a ponta.
 // Uso: node tools/drive.mjs <pastaDeDados> <roteiro.mjs> [pastaDeCapturas]
-// O roteiro exporta default async ({ evaluate, shot, wait, click, clickText, relaunch, setSize, dir }) => {...}
+// O roteiro exporta default async ({ evaluate, shot, wait, click, clickText, relaunch, setSize, closeWindow, waitExit, openAgain, dir }) => {...}
 // TRILHO_EXE: testar o app já empacotado (ex.: dist/win-unpacked/Trilho.exe).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ const pending = new Map();
 async function launch() {
   const port = 9300 + Math.floor(Math.random() * 500);
   const args = exe ? [`--remote-debugging-port=${port}`] : [root, `--remote-debugging-port=${port}`];
-  child = spawn(exe || electron, args, { env: { ...process.env, TRILHO_USER_DATA: userData }, stdio: 'inherit' });
+  child = spawn(exe || electron, args, { env: { TRILHO_CLOSE_QUITS: '1', ...process.env, TRILHO_USER_DATA: userData }, stdio: 'inherit' });
   child.exited = new Promise((r) => child.once('exit', r));
   let page;
   for (let i = 0; i < 80 && !page; i++) {
@@ -82,6 +82,23 @@ function closeWindowLikeUser() {
   spawn('powershell', ['-NoProfile', '-Command', ps], { stdio: 'ignore' });
 }
 
+// Clica no X e diz se o app saiu dentro do prazo (com a bandeja, ele só esconde a janela).
+async function closeWindow(ms = 4000) {
+  closeWindowLikeUser();
+  return waitExit(ms);
+}
+
+// Abre o Trilho de novo, como clicar no atalho com ele já aberto: a instância nova sai e a antiga aparece.
+async function openAgain() {
+  const second = spawn(exe || electron, exe ? [] : [root], { env: { ...process.env, TRILHO_USER_DATA: userData }, stdio: 'ignore' });
+  await Promise.race([new Promise((r) => second.once('exit', r)), wait(8000)]);
+  await wait(500);
+}
+
+async function waitExit(ms = 6000) {
+  return Promise.race([child.exited.then(() => true), wait(ms).then(() => false)]);
+}
+
 // Fecha o app como o usuário faria (X da janela), espera sair e abre de novo.
 async function relaunch() {
   closeWindowLikeUser();
@@ -99,7 +116,7 @@ let code = 0;
 try {
   await launch();
   const script = await import(pathToFileURL(path.resolve(scriptPath)).href);
-  await script.default({ evaluate, shot, wait, click, clickText, send, relaunch, setSize, dir: userData });
+  await script.default({ evaluate, shot, wait, click, clickText, send, relaunch, setSize, closeWindow, waitExit, openAgain, dir: userData });
   console.log('ROTEIRO OK');
 } catch (e) {
   console.error('ROTEIRO FALHOU:', e.message);
