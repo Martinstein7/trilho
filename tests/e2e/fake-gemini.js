@@ -33,7 +33,7 @@ VIDEO | Vídeo inventado | https://www.youtube.com/watch?v=FAKEFAKE001 | Não ex
         return { lessons: Array.from({ length: 6 }, (_, i) => ({ title: `${topic} ${i + 1}`, objective: `Objetivo ${i + 1}`, keyPoints: [`Ponto A${i + 1}`, `Ponto B${i + 1}`, `Ponto C${i + 1}`] })) };
       }
       if (prompt.includes('Escreva a explicação')) {
-        return { content: '## Por que importa\n\nTexto da aula com fórmula E = mc².\n\n## Na prática\n\n- Dica 1', cards: [{ front: 'Frente 1', back: 'Verso 1' }, { front: 'Frente 2', back: 'Verso 2' }, { front: 'Frente 3', back: 'Verso 3' }, { front: 'Frente 4', back: 'Verso 4' }] };
+        return { content: '## Por que importa\n\nTexto da aula com fórmula E = mc².\n\n## Na prática\n\n- Dica 1', cards: [1, 2, 3, 4].map((i) => ({ front: `Frente ${i}`, back: `Verso ${i}`, point: pts(prompt)[(i - 1) % 3] || '' })) };
       }
       if (prompt.includes('exatamente 7 perguntas')) {
         const points = pts(prompt);
@@ -43,6 +43,10 @@ VIDEO | Vídeo inventado | https://www.youtube.com/watch?v=FAKEFAKE001 | Não ex
       if (prompt.includes('O aluno explicou')) {
         const good = prompt.includes('COMPLETO');
         return { score: good ? 8.5 : 4, feedback: good ? 'Muito bem.' : 'Faltou bastante.', strengths: ['Clareza'], missing: good ? [] : [pts(prompt)[0]] };
+      }
+      if (prompt.includes('é um ponto fraco dele')) {
+        const point = prompt.match(/ponto fraco dele\):\n"([^"]+)"/)?.[1] || '?';
+        return { content: `## De outro jeito\n\nReforço só de: ${point}.`, questions: [0, 1, 2].map((i) => ({ question: `Confirma ${i + 1}?`, options: ['Certa', 'Errada 1', 'Errada 2', 'Errada 3'], answer: 0, explanation: 'Porque sim.' })) };
       }
       if (prompt.includes('não atingiu a nota mínima')) return { content: '## Outra forma de ver\n\nExplicação diferente.' };
       if (prompt.includes('Materiais disponíveis')) {
