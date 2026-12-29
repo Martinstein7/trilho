@@ -9,6 +9,7 @@ import { lineStrip } from '../subway.js';
 import { openNewBoard } from '../newboard.js';
 import { db } from '../db.js';
 import { weekStart, formatMinutes } from '../core/dates.js';
+import { loadProgress } from '../progress-data.js';
 
 export const name = 'home';
 
@@ -20,6 +21,22 @@ function weekStats() {
       ? ['Você estudou ', h('strong', {}, formatMinutes(min)), ` esta semana, em ${plural(r.n, 'sessão', 'sessões')}.`]
       : ['Nenhuma sessão de estudo nesta semana ainda.']));
   }).catch(() => el.replaceChildren());
+  return el;
+}
+
+// Uma linha com o ponto mais fraco agora, quando houver.
+function weakHint() {
+  const el = h('p', { class: 'weak-hint', hidden: true });
+  loadProgress({ limit: 1 }).then(({ weak }) => {
+    const w = weak[0];
+    if (!w) return;
+    el.replaceChildren(
+      icon('chart'),
+      h('span', {}, 'Seu ponto mais fraco agora: ', h('strong', {}, w.label), ` · ${w.boardTitle}`),
+      h('button', { class: 'link-btn', type: 'button', onclick: () => go('practice', { boardId: w.boardId, lessonId: w.lessonId, point: w.point }) }, 'Revisar'),
+      h('button', { class: 'link-btn', type: 'button', onclick: () => go('progress') }, 'Ver todos'));
+    el.hidden = false;
+  }).catch(() => {});
   return el;
 }
 
@@ -48,7 +65,8 @@ export function render() {
 
   const stats = h('div', { class: 'home-stats' },
     weekStats(),
-    due ? h('button', { class: 'review-note', onclick: () => go('review') }, icon('cards'), `${plural(due, 'cartão', 'cartões')} para revisar hoje`, icon('arrow')) : null);
+    due ? h('button', { class: 'review-note', onclick: () => go('review') }, icon('cards'), `${plural(due, 'cartão', 'cartões')} para revisar hoje`, icon('arrow')) : null,
+    weakHint());
 
   // Mapa único: cada quadro é uma linha; só a próxima parada geral fica em destaque.
   const map = h('section', { class: 'lines', 'aria-label': 'Mapa das linhas' },
