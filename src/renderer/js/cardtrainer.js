@@ -5,6 +5,7 @@ import { reviewCard } from './core/srs.js';
 import { toDay } from './core/dates.js';
 import { state, changed } from './state.js';
 import { db } from './db.js';
+import { bindKeys } from './shortcuts.js';
 
 const RATING_LABEL = { errei: 'Errei', lembrei: 'Lembrei', facil: 'Fácil' };
 
@@ -16,21 +17,18 @@ export function cardTrainer(cards, { onFinish, color } = {}) {
   let total = queue.length;
   let doneCount = 0;
 
-  const keyHandler = (e) => {
-    if (!box.isConnected) return document.removeEventListener('keydown', keyHandler);
-    if (e.target.closest('input, textarea')) return;
-    const btn = box.querySelector(`[data-key="${e.key}"]`);
-    if (btn) {
-      e.preventDefault();
-      btn.click();
-    }
-  };
-  document.addEventListener('keydown', keyHandler);
+  // Atalhos: clicam no botão visível com a tecla correspondente.
+  const press = (key) => () => box.querySelector(`.card-actions:not([hidden]) [data-key="${key}"]`)?.click();
+  const visible = (key) => () => !!box.querySelector(`.card-actions:not([hidden]) [data-key="${key}"]`);
+  const unbind = bindKeys(box, 'Cartões', [
+    { keys: [' '], label: 'Mostrar resposta', run: press(' '), when: visible(' ') },
+    ...['Errei', 'Lembrei', 'Fácil'].map((label, i) => ({ keys: [String(i + 1)], label, run: press(String(i + 1)), when: visible(String(i + 1)) })),
+  ]);
 
   function show() {
     const card = queue.shift();
     if (!card) {
-      document.removeEventListener('keydown', keyHandler);
+      unbind();
       return onFinish?.(counts);
     }
     const back = h('div', { class: 'card-back', hidden: true }, h('p', {}, card.back));
