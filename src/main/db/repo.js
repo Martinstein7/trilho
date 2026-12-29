@@ -65,7 +65,7 @@ export function createRepo(db) {
       lessons.get(a.lesson_id)?.attempts.push({ kind: a.kind, percent: a.percent, passed: !!a.passed, forced: !!a.forced, date: a.created_at });
     }
     const cards = q('SELECT * FROM cards').all().map((c) => ({
-      id: c.id, boardId: c.board_id, lessonId: c.lesson_id, front: c.front, back: c.back, due: c.due,
+      id: c.id, boardId: c.board_id, lessonId: c.lesson_id, front: c.front, back: c.back, point: c.point, due: c.due,
       interval: c.interval, ease: c.ease, reps: c.reps, lapses: c.lapses, ...(c.last_review ? { lastReview: c.last_review } : {}),
     }));
     const settings = getSettings();
@@ -199,8 +199,38 @@ export function createRepo(db) {
     tx(() => {
       q('INSERT INTO attempts (lesson_id, kind, percent, passed, forced, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .run(str(lessonId, 80), str(attempt.kind || 'quiz', 20), int(attempt.percent), bool(attempt.passed), bool(attempt.forced), attempt.date || now());
+      insertAnswers(lessonId, attempt.answers, attempt.kind || 'quiz', attempt.date);
       setLessonProgress(lessonId, progress);
     });
+  }
+
+  // Respostas por ponto essencial: [{ point, correct }].
+  function insertAnswers(lessonId, answers, source, date) {
+    if (!Array.isArray(answers)) return;
+    const at = date || now();
+    for (const a of answers.slice(0, 50)) {
+      q('INSERT INTO answers (lesson_id, point, correct, source, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(str(lessonId, 80), str(a?.point, 300), bool(a?.correct), str(source, 20), at);
+    }
+  }
+
+  // Treino de um ponto fraco: só guarda as respostas, não mexe no progresso da aula.
+  function recordPractice(lessonId, answers) {
+    tx(() => insertAnswers(lessonId, answers, 'weak'));
+  }
+
+  // Tudo o que a tela de progresso precisa desde uma data (ISO).
+  function progressData(sinceIso) {
+    const since = str(sinceIso, 40);
+    return {
+      sessions: q('SELECT board_id AS boardId, focused_minutes AS minutes, started_at AS at FROM study_sessions WHERE started_at >= ? ORDER BY started_at').all(since),
+      answers: q('SELECT lesson_id AS lessonId, point, correct, source, created_at AS at FROM answers WHERE created_at >= ? ORDER BY created_at').all(since)
+        .map((a) => ({ ...a, correct: !!a.correct })),
+      reviews: q(`SELECT c.lesson_id AS lessonId, c.point, c.id AS cardId, r.rating, r.reviewed_at AS at
+                 FROM card_reviews r JOIN cards c ON c.id = r.card_id WHERE r.reviewed_at >= ? ORDER BY r.reviewed_at`).all(since),
+      attempts: q('SELECT lesson_id AS lessonId, kind, percent, passed, forced, created_at AS at FROM attempts WHERE created_at >= ? ORDER BY created_at').all(since)
+        .map((a) => ({ ...a, passed: !!a.passed, forced: !!a.forced })),
+    };
   }
 
   function setReinforcement(lessonId, rf) {
@@ -223,11 +253,11 @@ export function createRepo(db) {
   function saveCards(cards) {
     tx(() => {
       for (const c of cards) {
-        q(`INSERT INTO cards (id, board_id, lesson_id, front, back, due, interval, ease, reps, lapses, last_review)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(id) DO UPDATE SET front = excluded.front, back = excluded.back, due = excluded.due, interval = excluded.interval,
+        q(`INSERT INTO cards (id, board_id, lesson_id, front, back, point, due, interval, ease, reps, lapses, last_review)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET front = excluded.front, back = excluded.back, point = excluded.point, due = excluded.due, interval = excluded.interval,
              ease = excluded.ease, reps = excluded.reps, lapses = excluded.lapses, last_review = excluded.last_review`)
-          .run(str(c.id, 80), str(c.boardId, 80), str(c.lessonId, 80), str(c.front, 4000), str(c.back, 8000), c.due ?? null,
+          .run(str(c.id, 80), str(c.boardId, 80), str(c.lessonId, 80), str(c.front, 4000), str(c.back, 8000), str(c.point, 300), c.due ?? null,
             int(c.interval) ?? 0, Number(c.ease) || 2.5, int(c.reps) ?? 0, int(c.lapses) ?? 0, c.lastReview ?? null);
       }
     });
@@ -287,5 +317,6 @@ export function createRepo(db) {
     loadAll, counts, createBoardTree, saveBoard, deleteBoard, saveLesson, reorderLessons, deleteLesson,
     setMaterials, materialsForAi, setMaterialContent, saveNote, addChat, setQuiz, recordAttempt, setLessonProgress, setReinforcement, setReinforcementDismissed,
     saveCards, reviewCard, getSettings, setSetting, startSession, endSession, studyMinutesSince, search,
+    recordPractice, progressData,
   };
 }

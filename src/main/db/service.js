@@ -13,6 +13,7 @@ const OPS = {
   setMaterials: 2, saveNote: 2, addChat: 3, setQuiz: 2, recordAttempt: 3, setLessonProgress: 2,
   setReinforcement: 2, setReinforcementDismissed: 2, saveCards: 1, reviewCard: 2, setSetting: 2,
   startSession: 1, endSession: 2, studyMinutesSince: 1, search: 1,
+  recordPractice: 2, progressData: 1,
 };
 
 export function createDataService({ userData, sampleBoard, buildBoard }) {
