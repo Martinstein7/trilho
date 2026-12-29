@@ -6,7 +6,7 @@ Feito com Electron, HTML, CSS e JavaScript puro. IA pelo Gemini, com a sua próp
 
 ## Como usar
 
-1. Rode `Trilho Setup 0.2.0.exe` (instala) ou `Trilho 0.2.0.exe` (portátil, não instala). Os dois ficam na pasta `dist/` depois do build.
+1. Baixe em https://github.com/Martinstein7/trilho/releases/latest o `Trilho-Setup-x.y.z.exe` (instala e se atualiza sozinho) ou o `Trilho-x.y.z-portatil.exe` (não instala; avisa quando há versão nova). Depois do build, os dois ficam na pasta `dist/`.
 2. O quadro de exemplo "Como a memória funciona" funciona sem chave: aulas, perguntas, flashcards e revisão.
 3. Para criar quadros sobre qualquer tema, crie uma chave grátis em https://aistudio.google.com/apikey ("Create API key"), abra **Ajustes** no Trilho, cole em "Chave do Gemini" e clique em **Salvar chave**. O app testa a chave na hora.
 
@@ -15,6 +15,13 @@ A chave fica criptografada no seu computador (safeStorage do Windows) e nunca va
 ## Ciclo de estudo
 
 Início (próxima parada em destaque + mapa de todas as linhas) → aula (explicação + materiais, com "Comece por aqui") → sessão (Pomodoro, Timeboxing ou 80/20) → fechamento (perguntas, explicar com as próprias palavras, flashcards ou só encerrar) → resultado (70% ou mais libera a próxima estação e o trem anda até ela; abaixo disso, reforço dos pontos errados) → revisão espaçada nos dias seguintes. "Tenho 10 minutos" revisa os cartões pendentes ou abre a aula atual em 80/20.
+
+## Novidades da 0.3.0
+
+- **Atualização automática**: o app instalado procura versão nova no GitHub ao abrir (e a cada 6 horas), baixa em segundo plano e instala quando você sai, ou na hora, em "Atualizar agora". O portátil avisa e abre o download. Em Ajustes ficam a versão instalada e "Procurar atualização".
+- **Progresso**: tela nova com dias seguidos, calendário dos dias estudados, tempo por semana e por quadro.
+- **Pontos fracos**: o Trilho junta perguntas erradas, pontos que faltaram na explicação e cartões esquecidos, por ponto essencial de cada aula, e mostra onde concentrar o estudo ("você errou 4 de 6 perguntas e esqueceu 3 cartões"). "Revisar com material" faz a IA montar um reforço só daquele ponto (com os seus materiais), sugere material novo e termina com 3 perguntas. Um ponto sai da lista quando você acerta duas vezes seguidas. O Início mostra o ponto mais fraco do momento.
+- **Lembrete de revisão**: aviso do Windows no horário escolhido (19h por padrão), uma vez por dia e só se houver cartões. Ao fechar a janela, o Trilho fica perto do relógio; para sair, use o menu do ícone ou "Sair do Trilho" em Ajustes. Opcional: abrir junto com o Windows.
 
 ## Novidades da 0.2.0
 
@@ -36,14 +43,14 @@ Testes:
 
 ```
 npm test         # unidade: banco, migração, cópias, PDFs, materiais na IA, nota, revisão, Gemini
-npm run e2e      # ponta a ponta no app de verdade, cada roteiro numa pasta nova
+npm run e2e      # ponta a ponta no app de verdade, cada roteiro numa pasta nova (IA e atualizador falsos)
 node tools/e2e-all.mjs estresse   # só um roteiro (etapa-ab, etapa-c, etapa-de, extras, fechar-anotacao,
-                                  # materiais-ia, estresse, migracao, banco, design)
+                                  # atualizacao, progresso, bandeja, materiais-ia, estresse, migracao, banco, design)
 ```
 
 `TRILHO_EXE=<caminho do .exe>` faz os roteiros rodarem no app empacotado.
 
-Build para Windows:
+Build para Windows (gera o instalador, o portátil e o `latest.yml` que o atualizador lê; para publicar, suba os três no release do GitHub):
 
 ```
 npm run dist
