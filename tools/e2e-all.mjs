@@ -31,6 +31,7 @@ const scenarios = [
   { file: 'etapa-de.mjs', env: { TRILHO_FAKE_AI: '1' } },
   { file: 'extras.mjs', setup: (dir) => { fs.mkdirSync(path.join(dir, 'arquivos'), { recursive: true }); fs.writeFileSync(path.join(dir, 'arquivos', 'teste.pdf'), PDF); } },
   { file: 'fechar-anotacao.mjs' },
+  { file: 'atualizacao.mjs', env: { TRILHO_FAKE_UPDATE: '1' } },
   // Dados da 0.1 na pasta: a primeira abertura migra para o SQLite.
   // PDFs na pasta de arquivos: um com texto e um sem texto (como escaneado).
   { file: 'materiais-ia.mjs', env: { TRILHO_FAKE_AI: '1' }, setup: (dir) => {
