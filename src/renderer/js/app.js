@@ -48,6 +48,7 @@ export function renderNav() {
   clear(nav,
     item('home', 'Início', 'arrow'),
     item('review', 'Revisão', 'cards', due ? h('span', { class: 'count', title: 'Cartões para hoje' }, String(due)) : null),
+    item('progress', 'Progresso', 'chart'),
     item('settings', 'Ajustes', 'gear'));
 }
 
@@ -91,6 +92,8 @@ async function start() {
     import('./views/closing.js'),
     import('./views/result.js'),
     import('./views/review.js'),
+    import('./views/progress.js'),
+    import('./views/practice.js'),
   ]);
   for (const m of modules) registerView(m.name, m);
   go('home');
