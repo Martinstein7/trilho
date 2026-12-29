@@ -37,7 +37,7 @@ export default async function ({ evaluate, wait, clickText, shot, relaunch }) {
   }
   assert(states['Resumo da aula'] === 'A IA leu tudo', `texto: ${JSON.stringify(states)}`);
   assert(states.Apostila === 'A IA leu tudo', `PDF com texto: ${JSON.stringify(states)}`);
-  assert(states.Escaneado === 'A IA lê o PDF como imagem', `PDF escaneado: ${JSON.stringify(states)}`);
+  assert(states.Escaneado === 'A IA lê o PDF como imagem ao criar a aula', `PDF escaneado: ${JSON.stringify(states)}`);
   assert(states['Diário privado'] === 'Não vai para a IA', `privado: ${JSON.stringify(states)}`);
   assert(Object.entries(states).some(([k, v]) => k !== 'Resumo da aula' && v === 'A IA vê só o título'), `links deveriam ser só título: ${JSON.stringify(states)}`);
   await shot('m02-acesso-materiais');
@@ -46,9 +46,9 @@ export default async function ({ evaluate, wait, clickText, shot, relaunch }) {
   const hits = await evaluate(`return window.trilho.db('search', ['glicose'])`);
   assert(hits.some((r) => r.refId === 'm_apostila'), 'texto do PDF não entrou na busca');
 
-  // O chat recebe os materiais permitidos e o PDF escaneado como anexo; nunca o privado.
+  // O chat recebe os materiais permitidos; no modo econômico, o PDF escaneado não vai anexado em cada pergunta. Nunca o privado.
   const ask = async (q) => {
-    await clickText('Tirar dúvida', 'button');
+    await clickText('Dúvidas', 'button');
     await evaluate(`const i = document.querySelector('.chat-input'); i.value = ${JSON.stringify(q)}; document.querySelector('.chat-form').requestSubmit(); return true`);
     for (let i = 0; i < 30; i++) {
       await wait(150);
@@ -59,7 +59,7 @@ export default async function ({ evaluate, wait, clickText, shot, relaunch }) {
   };
   const a1 = await ask('O que diz a apostila?');
   assert(a1.includes('Resumo da aula') && a1.includes('Apostila') && a1.includes('Escaneado'), `materiais não chegaram: ${a1}`);
-  assert(a1.includes('anexos: 1'), `PDF escaneado não foi anexado: ${a1}`);
+  assert(a1.includes('anexos: 0'), `modo econômico não deveria anexar o PDF escaneado no chat: ${a1}`);
   assert(!a1.includes('Diário') && !a1.includes('1234'), `material privado vazou: ${a1}`);
 
   // Marcar a apostila como "Não enviar para a IA" tira ela do pedido.
@@ -74,11 +74,26 @@ export default async function ({ evaluate, wait, clickText, shot, relaunch }) {
   await evaluate(`const l = window.__trilho.state.data.boards[0].lessons[0];
     l.materials.push({ id: 'm_grande', type: 'text', title: 'Livro inteiro', url: '', text: 'palavra '.repeat(20000), file: '', note: '', starter: false, reason: '', source: 'user', noAi: false });
     return window.trilho.db('setMaterials', [l.id, l.materials])`);
-  const a3 = await ask('Resuma o livro');
+  // Modo econômico (padrão): do livro vão só os trechos ligados à pergunta, sem aviso de corte.
+  const a3eco = await ask('Resuma o livro');
+  assert(a3eco.includes('trechos: sim') && a3eco.includes('parcial: não'), `modo econômico deveria mandar trechos: ${a3eco}`);
+  const ecoToast = await evaluate(`return document.getElementById('toast').textContent`);
+  assert(!/limite de um pedido/.test(ecoToast), `modo econômico não deveria avisar corte: ${ecoToast}`);
+  await evaluate(`window.__trilho.go('settings'); return true`);
+  await wait(400);
+  const useLine = await evaluate(`return document.querySelector('#budget').textContent`);
+  assert(/No último pedido com materiais, a IA recebeu .+ de .+ caracteres/.test(useLine), `uso em Ajustes: ${useLine}`);
+  await shot('m03-ajustes-economia');
+  // Modo completo: corta o livro e avisa.
+  await clickText('Completo', '#budget .seg');
+  await wait(200);
+  await evaluate(`window.__trilho.go('lesson', { boardId: window.__trilho.state.data.boards[0].id, lessonId: ${JSON.stringify(lessonId)} }); return true`);
+  await wait(500);
+  const a3 = await ask('Resuma o livro de novo');
   assert(a3.includes('parcial: sim'), `material grande não foi cortado: ${a3}`);
   const toast = await evaluate(`return document.getElementById('toast').textContent`);
   assert(/limite de um pedido/.test(toast) && toast.includes('Livro inteiro'), `sem aviso de corte: ${toast}`);
-  await shot('m03-aviso-corte');
+  await shot('m04-aviso-corte');
 
   // A escolha persiste ao reabrir.
   await relaunch();
