@@ -1,6 +1,6 @@
 # Próximas versões
 
-## 0.3 (em definição)
+## 0.3 (feita)
 
 - Atualização automática pelo GitHub.
 - Página de progresso com pontos fracos: onde você erra mais e o que revisar.
