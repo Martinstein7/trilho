@@ -271,6 +271,11 @@ export function createRepo(db) {
     });
   }
 
+  // Cartões que vencem até o dia (AAAA-MM-DD), para o lembrete.
+  function dueCount(today) {
+    return q('SELECT count(*) AS n FROM cards WHERE due IS NOT NULL AND due <= ?').get(str(today, 10)).n;
+  }
+
   // ---------- ajustes ----------
   function getSettings() {
     const out = {};
@@ -317,6 +322,6 @@ export function createRepo(db) {
     loadAll, counts, createBoardTree, saveBoard, deleteBoard, saveLesson, reorderLessons, deleteLesson,
     setMaterials, materialsForAi, setMaterialContent, saveNote, addChat, setQuiz, recordAttempt, setLessonProgress, setReinforcement, setReinforcementDismissed,
     saveCards, reviewCard, getSettings, setSetting, startSession, endSession, studyMinutesSince, search,
-    recordPractice, progressData,
+    recordPractice, progressData, dueCount,
   };
 }

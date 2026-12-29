@@ -177,3 +177,15 @@ test('respostas por ponto, treino e dados de progresso', () => {
   repo.deleteLesson(l.id);
   assert.equal(repo.progressData('2026-01-01').answers.length, 0);
 });
+
+test('conta os cartões que vencem até hoje', () => {
+  const { repo } = fresh();
+  const { board, cards } = buildBoard(SAMPLE_BOARD);
+  cards[0].due = '2026-12-28';
+  cards[1].due = '2026-12-29';
+  cards[2].due = '2026-12-30';
+  repo.createBoardTree(board, cards);
+  assert.equal(repo.dueCount('2026-12-29'), 2);
+  repo.deleteBoard(board.id);
+  assert.equal(repo.dueCount('2026-12-29'), 0);
+});
