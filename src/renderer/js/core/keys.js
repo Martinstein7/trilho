@@ -5,7 +5,8 @@ const MODS = ['ctrl', 'alt', 'shift'];
 
 // "Ctrl+Shift+K" -> { key: 'k', ctrl: true, alt: false, shift: true }
 export function parseSpec(spec) {
-  const parts = spec.split('+');
+  // A própria tecla pode ser + ("+" ou "Ctrl++").
+  const parts = spec.endsWith('+') ? [...spec.slice(0, -1).split('+').filter(Boolean), '+'] : spec.split('+');
   const out = { key: '', ctrl: false, alt: false, shift: false };
   for (const p of parts) {
     const low = p.toLowerCase();

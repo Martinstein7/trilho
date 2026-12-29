@@ -10,6 +10,8 @@ test('descrição vira tecla e modificadores', () => {
   assert.deepEqual(parseSpec('Alt+ArrowLeft'), { key: 'ArrowLeft', ctrl: false, alt: true, shift: false });
   assert.deepEqual(parseSpec('Ctrl+K'), { key: 'k', ctrl: true, alt: false, shift: false });
   assert.equal(parseSpec('n').key, 'n');
+  assert.deepEqual(parseSpec('+'), { key: '+', ctrl: false, alt: false, shift: false });
+  assert.deepEqual(parseSpec('Ctrl++'), { key: '+', ctrl: true, alt: false, shift: false });
 });
 
 test('letra casa sem modificadores e ignora maiúscula do Caps Lock', () => {
