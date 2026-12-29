@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeQuiz, normalizePlan, normalizeGrade, normalizeSplit, createAiRunner } from '../src/main/aitasks.js';
+import { normalizeQuiz, normalizePlan, normalizeGrade, normalizeSplit, createAiRunner, queryFor } from '../src/main/aitasks.js';
 import { GeminiError } from '../src/main/gemini.js';
 
 const q = (i) => ({ question: `P${i}`, options: ['a', 'b', 'c', 'd'], answer: i % 4, explanation: 'e', point: 'p' });
@@ -60,14 +60,16 @@ const mats = [
 ];
 const materials = { load: async () => mats, fileSize: () => 10, readFile: () => Buffer.from('%PDF-1.4') };
 const settings = () => ({ textModels: ['m'] });
+const settingsFull = () => ({ textModels: ['m'], aiBudget: 'full' });
+const used = (m) => ({ cut: m.cut, attached: m.attached });
 
 test('tarefas da aula mandam o conteúdo dos materiais, o PDF anexado e nunca o material marcado', async () => {
   const { calls, gemini } = recorder();
-  const run = createAiRunner({ gemini, settings, materials });
+  const run = createAiRunner({ gemini, settings: settingsFull, materials });
   for (const task of ['content', 'quiz', 'cards', 'grade', 'reinforce']) {
     const r = await run(task, { board, lesson, lessonId: 'l1', minutes: 25, text: 'minha explicação', points: [], wrong: [], avoid: [] });
     assert.equal(r.ok, true, task + ': ' + JSON.stringify(r.error));
-    assert.deepEqual(r.data.materials, { cut: [], attached: 1 });
+    assert.deepEqual(used(r.data.materials), { cut: [], attached: 1 });
   }
   assert.equal(calls.length, 5);
   for (const c of calls) {
@@ -103,12 +105,12 @@ test('sem lessonId ou sem materiais o pedido sai como antes', async () => {
   assert.deepEqual(calls[0].parts, []);
 });
 
-test('material grande é cortado e a resposta avisa', async () => {
+test('modo completo: material grande é cortado e a resposta avisa', async () => {
   const { gemini } = recorder();
   const big = [{ id: 'g', type: 'text', title: 'Apostila enorme', text: 'x'.repeat(200_000), noAi: false }];
-  const run = createAiRunner({ gemini, settings, materials: { ...materials, load: async () => big } });
+  const run = createAiRunner({ gemini, settings: settingsFull, materials: { ...materials, load: async () => big } });
   const r = await run('quiz', { board, lesson, lessonId: 'l1' });
-  assert.deepEqual(r.data.materials, { cut: ['Apostila enorme'], attached: 0 });
+  assert.deepEqual(used(r.data.materials), { cut: ['Apostila enorme'], attached: 0 });
 });
 
 test('normalizeWeak exige reforço e pelo menos 2 perguntas válidas', async () => {
@@ -158,4 +160,30 @@ test('refazer a aula manda o pedido entre aspas e aceita pontos novos; dividir n
   const s = await run('split', { board, lesson, lessonId: 'l1' });
   assert.deepEqual(s.data.parts.map((p) => p.title), ['P1', 'P2']);
   assert.ok(!calls[2].prompt.includes('MATERIAIS DO ALUNO'));
+});
+
+test('modo econômico (padrão): trechos do pedido, orçamento por tarefa e PDF escaneado só ao criar', async () => {
+  const { calls, gemini } = recorder();
+  const para = (t) => `${t} ${'Enchimento sobre outro assunto sem relação. '.repeat(30)}`;
+  const big = { id: 'g', type: 'text', title: 'Apostila', text: [para('Capítulo de história.'), para('O ponto p1 explica a fotossíntese.'), para('Mais história antiga.')].join('\n\n').repeat(40), noAi: false };
+  const scan = { id: 's', type: 'pdf', title: 'Escaneado', file: 'a.pdf', contentStatus: 'no_text', noAi: false };
+  const run = createAiRunner({ gemini, settings, materials: { ...materials, load: async () => [big, scan] } });
+  const quiz = await run('quiz', { board, lesson, lessonId: 'l1' });
+  assert.equal(quiz.data.materials.attached, 1);
+  assert.deepEqual(quiz.data.materials.cut, []);
+  assert.ok(quiz.data.materials.sent <= 14_000 && quiz.data.materials.total === big.text.length);
+  assert.match(calls[0].prompt, /leitura=trechos/);
+  assert.match(calls[0].prompt, /O ponto p1 explica/);
+  const grade = await run('grade', { board, lesson, lessonId: 'l1', text: 'minha explicação' });
+  assert.equal(grade.data.materials.attached, 0);
+  assert.ok(grade.data.materials.sent <= 8_000);
+});
+
+test('pedido de cada tarefa: ponto fraco, chat e reforço', () => {
+  const l = { title: 'Aula', objective: 'o', keyPoints: ['k1', 'k2'] };
+  assert.deepEqual(queryFor('weak', { lesson: l, point: 'vetores' }).points, ['vetores']);
+  const chat = queryFor('chat', { lesson: l, history: [{ role: 'user', text: 'primeira' }, { role: 'model', text: 'r' }, { role: 'user', text: 'o que é vetor?' }] });
+  assert.deepEqual(chat.points, ['o que é vetor?']);
+  assert.deepEqual(queryFor('reinforce', { lesson: l, points: [], wrong: [{ question: 'Q?' }] }).points, ['k1', 'k2']);
+  assert.match(queryFor('quiz', { lesson: l }).text, /k1\nk2/);
 });
