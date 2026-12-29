@@ -1,5 +1,5 @@
 // Tela do quadro: a linha inteira na vertical, com as aulas como estações.
-import { h, promptDialog, confirmDialog, toast, joinSep, lineStyle } from '../ui.js';
+import { h, promptDialog, confirmDialog, toast, joinSep, lineStyle, openMenu } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
 import { state, getBoard, changed } from '../state.js';
@@ -8,6 +8,8 @@ import { lessonState, nextLessonIndex, boardProgress } from '../core/progress.js
 import { makeLesson, LINE_COLORS } from '../core/model.js';
 
 export const name = 'board';
+
+const edit = () => import('../trackedit.js');
 
 const STATE_TEXT = { done: 'Concluída', available: 'Liberada', locked: 'Bloqueada' };
 
@@ -59,19 +61,28 @@ export function render({ boardId }) {
             lesson.bestPercent ? ` · melhor nota ${lesson.bestPercent}%` : '',
             lesson.forced ? ' · passou sem a nota mínima' : '')),
         h('div', { class: 'vstop-actions' },
-          h('button', { class: 'btn ghost small', title: 'Renomear aula', 'aria-label': `Renomear ${lesson.title}`, onclick: async () => {
-            const t = await promptDialog('Renomear aula', 'Título da aula', lesson.title);
-            if (t) { lesson.title = t; db.saveLesson(board, lesson); rerender(); }
-          } }, icon('edit')),
-          h('button', { class: 'btn ghost small', title: 'Remover aula', 'aria-label': `Remover ${lesson.title}`, onclick: async () => {
-            if (!(await confirmDialog('Remover aula?', `"${lesson.title}" e seus cartões serão apagados.`, 'Remover'))) return;
-            board.lessons = board.lessons.filter((l) => l.id !== lesson.id);
-            state.data.cards = state.data.cards.filter((c) => c.lessonId !== lesson.id);
-            db.deleteLesson(lesson.id);
-            db.reorderLessons(board);
-            changed();
-            rerender();
-          } }, icon('trash'))));
+          h('button', { class: 'btn ghost small icon-only', title: 'Editar aula', 'aria-label': `Editar ${lesson.title}`, onclick: (e) => openMenu(e.currentTarget, [
+            { label: 'Renomear', icon: 'edit', onSelect: async () => {
+              const t = await promptDialog('Renomear aula', 'Título da aula', lesson.title);
+              if (t) { lesson.title = t; db.saveLesson(board, lesson); rerender(); }
+            } },
+            { label: 'Refazer com a IA', icon: 'spark', onSelect: async () => { const { redoDialog } = await edit(); if (await redoDialog(board, lesson)) rerender(); } },
+            { label: 'Dividir em duas', icon: 'cards', onSelect: async () => { const { splitDialog } = await edit(); if (await splitDialog(board, lesson)) rerender(); } },
+            { label: 'Inserir aula depois desta', icon: 'plus', onSelect: async () => { const { insertLessonAfter } = await edit(); if (await insertLessonAfter(board, i)) rerender(); } },
+            'sep',
+            i > 0 ? { label: 'Mover para cima', icon: 'up', onSelect: async () => { (await edit()).moveLesson(board, i, -1); rerender(); } } : null,
+            i < board.lessons.length - 1 ? { label: 'Mover para baixo', icon: 'down', onSelect: async () => { (await edit()).moveLesson(board, i, 1); rerender(); } } : null,
+            'sep',
+            { label: 'Remover aula', icon: 'trash', danger: true, onSelect: async () => {
+              if (!(await confirmDialog('Remover aula?', `"${lesson.title}" e seus cartões serão apagados.`, 'Remover'))) return;
+              board.lessons = board.lessons.filter((l) => l.id !== lesson.id);
+              state.data.cards = state.data.cards.filter((c) => c.lessonId !== lesson.id);
+              db.deleteLesson(lesson.id);
+              db.reorderLessons(board);
+              changed();
+              rerender();
+            } },
+          ].filter(Boolean).filter((x, k, all) => !(x === 'sep' && all[k - 1] === 'sep')), { iconFn: icon }) }, icon('more', 'icon dots'))));
     }));
 
   const add = h('button', { class: 'btn', onclick: async () => {
