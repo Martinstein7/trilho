@@ -406,3 +406,5 @@ details summary { cursor: pointer; font-weight: 700; }
 .card-item-front { font-weight: 600; overflow-wrap: anywhere; }
 .card-item-back { color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card-item-meta { font-size: var(--t-sm); color: var(--line-text); }
+.trainer-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.trainer-top .trainer-count { margin: 0; }

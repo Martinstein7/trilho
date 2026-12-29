@@ -22,6 +22,7 @@ export function cardTrainer(cards, { onFinish, color } = {}) {
   const visible = (key) => () => !!box.querySelector(`.card-actions:not([hidden]) [data-key="${key}"]`);
   const unbind = bindKeys(box, 'Cartões', [
     { keys: [' '], label: 'Mostrar resposta', run: press(' '), when: visible(' ') },
+    { keys: ['e'], label: 'Editar ou apagar o cartão', run: () => box.querySelector('.trainer-top button')?.click() },
     ...['Errei', 'Lembrei', 'Fácil'].map((label, i) => ({ keys: [String(i + 1)], label, run: press(String(i + 1)), when: visible(String(i + 1)) })),
   ]);
 
@@ -31,7 +32,26 @@ export function cardTrainer(cards, { onFinish, color } = {}) {
       unbind();
       return onFinish?.(counts);
     }
-    const back = h('div', { class: 'card-back', hidden: true }, h('p', {}, card.back));
+    const frontP = h('p', { class: 'card-front' }, card.front);
+    const backP = h('p', {}, card.back);
+    const back = h('div', { class: 'card-back', hidden: true }, backP);
+    // Corrigir o cartão no meio do treino (ou apagar).
+    const edit = async () => {
+      const { cardDialog } = await import('./cardeditor.js');
+      const board = state.data.boards.find((b) => b.id === card.boardId);
+      const lesson = board?.lessons.find((l) => l.id === card.lessonId);
+      if (!lesson) return;
+      const r = await cardDialog({ board, lesson, card: state.data.cards.find((c) => c.id === card.id) ?? card });
+      if (r === 'deleted') {
+        for (let i = queue.length - 1; i >= 0; i -= 1) if (queue[i].id === card.id) { queue.splice(i, 1); total -= 1; }
+        total -= 1;
+        show();
+      } else if (r) {
+        Object.assign(card, { front: r.front, back: r.back, point: r.point });
+        frontP.textContent = r.front;
+        backP.textContent = r.back;
+      }
+    };
     const rate = (rating) => {
       counts[rating] += 1;
       const updated = reviewCard(card, rating, toDay());
@@ -51,10 +71,12 @@ export function cardTrainer(cards, { onFinish, color } = {}) {
       ['errei', 'lembrei', 'facil'].map((r, i) => h('button', { class: `btn big rate-${r}`, 'data-key': String(i + 1), onclick: () => rate(r) },
         RATING_LABEL[r], h('kbd', {}, String(i + 1)))));
     clear(box,
-      h('p', { class: 'trainer-count muted' }, `Cartão ${doneCount + 1} de ${total}`),
-      h('div', { class: 'flashcard' }, h('p', { class: 'card-front' }, card.front), back),
+      h('div', { class: 'trainer-top' },
+        h('p', { class: 'trainer-count muted' }, `Cartão ${doneCount + 1} de ${total}`),
+        h('button', { class: 'btn ghost small', onclick: edit }, 'Editar', h('kbd', {}, 'E'))),
+      h('div', { class: 'flashcard' }, frontP, back),
       reveal, rates,
-      h('p', { class: 'muted hint' }, 'Responda mentalmente antes de virar. Atalhos: espaço vira, 1, 2 e 3 avaliam.'));
+      h('p', { class: 'muted hint' }, 'Responda mentalmente antes de virar. Atalhos: espaço vira, 1, 2 e 3 avaliam, E edita.'));
     reveal.querySelector('button').focus();
   }
 
