@@ -38,6 +38,7 @@ export function pdfViewer({ url, material, lesson, onNote, onCard }) {
   const scroller = h('div', { class: 'pdf-scroll', tabindex: '0' }, pagesBox, pop);
   const root = h('div', { class: 'pdf-viewer' }, toolbar, scroller);
 
+  let task = null; // carregamento do pdf.js: destroy() solta o documento e o worker
   let doc = null;
   let base = null; // tamanho da página 1 em pontos, para as páginas ainda não abertas
   let scale = 1;
@@ -53,10 +54,11 @@ export function pdfViewer({ url, material, lesson, onNote, onCard }) {
   (async () => {
     try {
       const pdf = await pdfjs();
-      doc = await pdf.getDocument({
+      task = pdf.getDocument({
         url, isEvalSupported: false, enableXfa: false,
         cMapUrl: '/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: '/pdfjs/standard_fonts/', wasmUrl: '/pdfjs/wasm/',
-      }).promise;
+      });
+      doc = await task.promise;
       highlights = await db.highlightsFor(material.id);
       const first = await doc.getPage(1);
       base = first.getViewport({ scale: 1 });
@@ -297,7 +299,7 @@ export function pdfViewer({ url, material, lesson, onNote, onCard }) {
   root.destroy = () => {
     io.disconnect();
     ro.disconnect();
-    doc?.destroy();
+    task?.destroy();
   };
   // Para os testes: estado interno sem expor nada à interface.
   root.debug = () => ({ pages: pages.length, scale, highlights: highlights.length, rendered: pages.filter((p) => p.done === gen).length, pending });
