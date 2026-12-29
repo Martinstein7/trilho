@@ -25,6 +25,12 @@ contextBridge.exposeInMainWorld('trilho', {
   checkUpdate: call('update:check'),
   applyUpdate: call('update:apply'),
   onUpdate: (fn) => ipcRenderer.on('update:changed', (_e, s) => fn(s)),
+  // Bandeja: sair de verdade, abrir com o Windows, navegação pedida pelo aviso e gravação ao esconder.
+  quitApp: call('app:quit'),
+  setOpenAtLogin: call('app:login-item'),
+  loginSupported: call('app:login-supported'),
+  onNavigate: (fn) => ipcRenderer.on('app:navigate', (_e, view) => fn(view)),
+  onFlush: (fn) => ipcRenderer.on('app:flush', () => fn()),
   // Fechamento seguro: o principal avisa, a interface grava e confirma.
   onBeforeClose: (fn) => ipcRenderer.on('app:before-close', () => fn()),
   closeReady: () => ipcRenderer.send('app:close-ready'),
