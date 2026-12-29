@@ -31,8 +31,8 @@ test('escolha garante um trecho por ponto, respeita o orçamento e cai no começ
   const sel = selectExcerpts(pool, { text: 'fotossíntese glicose oxigênio', points: ['respiração celular', 'cloroplasto'] }, 500);
   assert.ok(sel.has(0) && sel.has(2) && sel.has(3));
   assert.ok(!sel.has(1));
-  const tight = selectExcerpts(pool, { text: 'fotossíntese', points: [] }, 50);
+  const tight = selectExcerpts(pool, { text: 'fotossíntese', points: [] }, 60);
   assert.equal(tight.size, 1);
-  const none = selectExcerpts(pool, { text: 'xadrez', points: [] }, 100);
+  const none = selectExcerpts(pool, { text: 'xadrez', points: [] }, 120);
   assert.deepEqual([...none].sort(), [0, 2]);
 });

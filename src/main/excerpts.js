@@ -7,6 +7,9 @@ se ao aos à às ou como mais menos muito muita muitos muitas seu sua seus suas 
 este esta estes estas são ser foi era há tem ter não sim também já quando onde qual quais sobre entre até depois antes cada
 the of and to in is for on with it as by an be are this that`.split(/\s+/).map((w) => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
 
+// Separa os trechos de um mesmo material no texto enviado.
+export const SEP = '\n\n[…]\n\n';
+
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // Palavras com significado, reduzidas ao começo (fotossíntese e fotossintéticos viram "fotoss").
@@ -76,9 +79,12 @@ export function selectExcerpts(pool, query, budget) {
   const chosen = new Set();
   let used = 0;
   const take = (i) => {
-    if (i < 0 || chosen.has(i) || used + pool[i].text.length > budget) return;
+    // O separador entre trechos também conta no orçamento.
+    if (i < 0 || chosen.has(i)) return;
+    const cost = pool[i].text.length + SEP.length;
+    if (used + cost > budget) return;
     chosen.add(i);
-    used += pool[i].text.length;
+    used += cost;
   };
   const best = (scores) => scores.reduce((bi, s, i) => (s > 0 && (bi < 0 || s > scores[bi]) ? i : bi), -1);
   // Um trecho por ponto essencial, primeiro.
@@ -99,4 +105,3 @@ export function selectExcerpts(pool, query, budget) {
   return chosen;
 }
 
-export const SEP = '\n\n[…]\n\n';
