@@ -16,6 +16,15 @@ A chave fica criptografada no seu computador (safeStorage do Windows) e nunca va
 
 Início (próxima parada em destaque + mapa de todas as linhas) → aula (explicação + materiais, com "Comece por aqui") → sessão (Pomodoro, Timeboxing ou 80/20) → fechamento (perguntas, explicar com as próprias palavras, flashcards ou só encerrar) → resultado (70% ou mais libera a próxima estação e o trem anda até ela; abaixo disso, reforço dos pontos errados) → revisão espaçada nos dias seguintes. "Tenho 10 minutos" revisa os cartões pendentes ou abre a aula atual em 80/20.
 
+## Novidades da 0.4.0
+
+- **Grifar PDFs**: os PDFs da aula abrem num visualizador próprio. Selecione um trecho e escolha **Grifar** (G), **Anotar** (A, vai para as anotações como citação com a página) ou **Cartão** (C, abre o editor com o trecho no verso). Clique num grifo para mandar de novo, criar cartão ou remover. Zoom com + e −; "Visualizador padrão" abre o leitor do Chromium (para imprimir ou buscar). PDF escaneado avisa que não tem texto para grifar.
+- **Cartões à mão**: aba **Cartões** na aula (tecla C) para criar, editar e apagar, com o ponto essencial ligado (conta nos pontos fracos). No treino e na revisão, **Editar** (E) corrige ou apaga o cartão na hora.
+- **Editar a trilha**: no menu de cada estação (e no "…" da aula): **Refazer com a IA** (com um pedido, ex.: "mais exemplos, nível básico"; suas anotações, materiais e cartões ficam), **Dividir em duas**, **Inserir aula depois**, **Mover** e **Remover**.
+- **Exportar anotações** do quadro em **PDF** ou **Markdown**, na ordem da trilha, com pontos essenciais e seus cartões (opcionais).
+- **Atalhos de teclado**: aperte **?** em qualquer tela para ver a lista. Ctrl+1 a 4 trocam de tela; na aula, N (anotações), D (dúvida), C (cartão), M (material), [ e ] (painéis), S (sessão), F (fechar), Alt+← e Alt+→ (aula anterior e próxima); no fechamento e no quiz, 1 a 4 (ou A a D) e Enter.
+- **Menos cota da IA**: no modo **Econômico** (padrão), cada pedido leva só os trechos dos materiais ligados a ele (materiais pequenos vão inteiros), e PDFs escaneados vão só ao criar a aula, as perguntas e os cartões. O chat manda os trechos ligados à pergunta. Em Ajustes dá para voltar ao modo **Completo** e ver quanto foi no último pedido.
+
 ## Novidades da 0.3.0
 
 - **Atualização automática**: o app instalado procura versão nova no GitHub ao abrir (e a cada 6 horas), baixa em segundo plano e instala quando você sai, ou na hora, em "Atualizar agora". O portátil avisa e abre o download. Em Ajustes ficam a versão instalada e "Procurar atualização".
@@ -42,10 +51,11 @@ npm start
 Testes:
 
 ```
-npm test         # unidade: banco, migração, cópias, PDFs, materiais na IA, nota, revisão, Gemini
+npm test         # unidade: banco, migração, cópias, PDFs, trechos dos materiais, atalhos, exportação, grifos, nota, revisão, Gemini
 npm run e2e      # ponta a ponta no app de verdade, cada roteiro numa pasta nova (IA e atualizador falsos)
-node tools/e2e-all.mjs estresse   # só um roteiro (etapa-ab, etapa-c, etapa-de, extras, fechar-anotacao,
-                                  # atualizacao, progresso, bandeja, materiais-ia, estresse, migracao, banco, design)
+node tools/e2e-all.mjs estresse   # só um roteiro (etapa-ab, etapa-c, etapa-de, extras, fechar-anotacao, atualizacao,
+                                  # progresso, bandeja, atalhos, cartoes, exportar, trilha, grifos, materiais-ia,
+                                  # estresse, migracao, banco, design)
 ```
 
 `TRILHO_EXE=<caminho do .exe>` faz os roteiros rodarem no app empacotado.
