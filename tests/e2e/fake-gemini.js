@@ -32,6 +32,14 @@ VIDEO | Vídeo inventado | https://www.youtube.com/watch?v=FAKEFAKE001 | Não ex
         const topic = prompt.match(/sobre "([^"]+)"/)[1];
         return { lessons: Array.from({ length: 6 }, (_, i) => ({ title: `${topic} ${i + 1}`, objective: `Objetivo ${i + 1}`, keyPoints: [`Ponto A${i + 1}`, `Ponto B${i + 1}`, `Ponto C${i + 1}`] })) };
       }
+      if (prompt.includes('Divida em DUAS aulas')) {
+        const title = prompt.match(/^Aula: (.+)$/m)[1];
+        return { parts: [1, 2].map((i) => ({ title: `${title} parte ${i}`, objective: `Objetivo da parte ${i}`, keyPoints: [`Ponto ${i}a`, `Ponto ${i}b`] })) };
+      }
+      if (prompt.includes('REFAZER esta aula')) {
+        const ask = prompt.match(/Pedido dele, entre aspas[^"]*"([^"]*)"/)?.[1] || 'sem pedido';
+        return { content: `## Versão nova\n\nRefeita a pedido: ${ask}.`, keyPoints: ['Novo ponto 1', 'Novo ponto 2', 'Novo ponto 3'], cards: [1, 2, 3, 4].map((i) => ({ front: `Nova frente ${i}`, back: `Novo verso ${i}`, point: 'Novo ponto 1' })) };
+      }
       if (prompt.includes('Escreva a explicação')) {
         return { content: '## Por que importa\n\nTexto da aula com fórmula E = mc².\n\n## Na prática\n\n- Dica 1', cards: [1, 2, 3, 4].map((i) => ({ front: `Frente ${i}`, back: `Verso ${i}`, point: pts(prompt)[(i - 1) % 3] || '' })) };
       }
