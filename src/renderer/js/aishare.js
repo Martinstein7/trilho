@@ -7,7 +7,9 @@ export function accessText(info, m) {
   if (m.noAi) return 'Não vai para a IA';
   if (!info) return '';
   if (info.status === 'error') return 'PDF ilegível: a IA vê só o título';
-  if (info.access === 'full') return info.status === 'no_text' ? 'A IA lê o PDF como imagem' : 'A IA leu tudo';
+  if (info.access === 'full' && info.status === 'no_text') return settings().aiBudget === 'full' ? 'A IA lê o PDF como imagem' : 'A IA lê o PDF como imagem ao criar a aula';
+  if (info.access === 'full') return 'A IA leu tudo';
+  if (info.access === 'excerpts') return 'A IA usa os trechos ligados a cada pedido';
   if (info.access === 'partial') return 'A IA leu parte (material grande)';
   if (info.access === 'pending') return 'Lendo o PDF…';
   return 'A IA vê só o título';

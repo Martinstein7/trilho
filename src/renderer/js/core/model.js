@@ -16,6 +16,8 @@ export const DEFAULT_SETTINGS = {
   reminderTime: '19:00',
   closeToTray: true,
   openAtLogin: false,
+  // Materiais para a IA: 'eco' (trechos ligados a cada pedido) ou 'full' (o máximo, gasta mais cota).
+  aiBudget: 'eco',
 };
 
 export function defaultData() {
