@@ -1,9 +1,10 @@
 // Tela da aula: materiais à esquerda, conteúdo no centro, anotações e dúvidas à direita.
 // Esta tela só é montada ao entrar nela; o timer da sessão nunca a recria.
-import { h, clear, markdown, modal, toast, confirmDialog, lineStyle, openMenu } from '../ui.js';
+import { h, clear, markdown, modal, toast, confirmDialog, lineStyle, openMenu, plural } from '../ui.js';
 import { icon } from '../icons.js';
 import { go } from '../app.js';
-import { getLesson, setLastBoard, changed, settings, setSetting } from '../state.js';
+import { getLesson, setLastBoard, changed, settings, setSetting, lessonCards } from '../state.js';
+import { cardDialog, SOURCE_LABEL } from '../cardeditor.js';
 import { db, flushWrites } from '../db.js';
 import { accessText, loadAccess, confirmShare } from '../aishare.js';
 import { lessonState } from '../core/progress.js';
@@ -296,6 +297,7 @@ export function render({ boardId, lessonId, quick = false }) {
   bindKeys(root, 'Aula', [
     { keys: ['n'], label: 'Escrever nas anotações', run: () => { openPanel('right'); right.showNotes(); } },
     { keys: ['d'], label: 'Tirar dúvida com a IA', run: () => { openPanel('right'); right.showChat(); } },
+    { keys: ['c'], label: 'Novo cartão', run: () => { openPanel('right'); right.newCard(); } },
     { keys: ['m'], label: 'Adicionar material', run: () => { openPanel('left'); addBtn.click(); } },
     { keys: ['['], label: 'Mostrar ou recolher os materiais', run: () => togglePanel('left') },
     { keys: [']'], label: 'Mostrar ou recolher as anotações', run: () => togglePanel('right') },
@@ -331,6 +333,7 @@ export function render({ boardId, lessonId, quick = false }) {
 function notesAndChat(board, lesson, toggle) {
   const tabNotes = h('button', { role: 'tab', class: 'tab', 'aria-selected': 'true' }, 'Anotações');
   const tabChat = h('button', { role: 'tab', class: 'tab', 'aria-selected': 'false' }, 'Tirar dúvida');
+  const tabCards = h('button', { role: 'tab', class: 'tab', 'aria-selected': 'false' }, 'Cartões');
   const status = h('span', { class: 'saved muted' }, '');
   const notes = h('textarea', { class: 'notes', placeholder: 'Escreva aqui. Salva sozinho.', spellcheck: true });
   notes.value = lesson.notes || '';
@@ -398,19 +401,44 @@ function notesAndChat(board, lesson, toggle) {
   const chatPanel = h('div', { class: 'tabpanel chat', role: 'tabpanel', hidden: true }, log, form);
   renderLog();
 
-  const select = (chat) => {
-    tabNotes.setAttribute('aria-selected', String(!chat));
-    tabChat.setAttribute('aria-selected', String(chat));
-    notesPanel.hidden = chat;
-    chatPanel.hidden = !chat;
+  // ---------- Cartões da aula ----------
+  const cardsPanel = h('div', { class: 'tabpanel cards-panel', role: 'tabpanel', hidden: true });
+  const renderCards = () => {
+    const list = lessonCards(lesson.id);
+    clear(cardsPanel,
+      h('div', { class: 'cards-head' },
+        h('span', { class: 'muted' }, list.length ? plural(list.length, 'cartão', 'cartões') : 'Nenhum cartão'),
+        h('button', { class: 'btn small line', onclick: newCardDialog }, icon('plus'), 'Novo cartão')),
+      list.length
+        ? h('ul', { class: 'card-list' }, list.map((c) => h('li', {},
+            h('button', { class: 'card-item', title: 'Editar cartão', onclick: () => editCard(c) },
+              h('span', { class: 'card-item-front' }, c.front),
+              h('span', { class: 'card-item-back' }, c.back),
+              SOURCE_LABEL[c.source] || c.point ? h('span', { class: 'card-item-meta' }, [SOURCE_LABEL[c.source], c.point].filter(Boolean).join(' · ')) : null))))
+        : h('p', { class: 'muted chat-empty' }, 'Crie cartões para o que você quer guardar na memória. Eles entram na revisão espaçada quando você conclui a aula.'));
   };
-  tabNotes.addEventListener('click', () => select(false));
-  tabChat.addEventListener('click', () => select(true));
+  const newCardDialog = async () => { if (await cardDialog({ board, lesson })) { renderCards(); toast('Cartão criado.'); } };
+  const editCard = async (c) => { if (await cardDialog({ board, lesson, card: c })) renderCards(); };
+  renderCards();
 
-  const aside = h('aside', { class: 'lesson-right' }, h('div', { class: 'tabs' }, h('div', { class: 'tablist', role: 'tablist' }, tabNotes, tabChat), toggle), notesPanel, chatPanel);
+  const tabs = [[tabNotes, notesPanel], [tabChat, chatPanel], [tabCards, cardsPanel]];
+  const select = (which) => {
+    tabs.forEach(([tab, panel], i) => {
+      tab.setAttribute('aria-selected', String(i === which));
+      panel.hidden = i !== which;
+    });
+    if (which === 2) renderCards();
+  };
+  tabs.forEach(([tab], i) => tab.addEventListener('click', () => select(i)));
+
+  const aside = h('aside', { class: 'lesson-right' }, h('div', { class: 'tabs' }, h('div', { class: 'tablist', role: 'tablist' }, tabNotes, tabChat, tabCards), toggle), notesPanel, chatPanel, cardsPanel);
   aside.flush = flush;
-  aside.showNotes = () => { select(false); notes.focus(); };
-  aside.showChat = () => { select(true); input.focus(); };
+  aside.showNotes = () => { select(0); notes.focus(); };
+  aside.showChat = () => { select(1); input.focus(); };
+  aside.newCard = () => { select(2); newCardDialog(); };
+  // Usado pelos grifos: abre o editor já preenchido.
+  aside.cardFrom = async (opts) => { select(2); if (await cardDialog({ board, lesson, ...opts })) { renderCards(); toast('Cartão criado.'); } };
+  aside.renderCards = renderCards;
   return aside;
 }
 
