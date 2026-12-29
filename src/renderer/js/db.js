@@ -51,4 +51,9 @@ export const db = {
   recordPractice: (lessonId, answers) => op('recordPractice', lessonId, answers),
   // Leitura direta (sem fila): respostas, revisões, tentativas e sessões desde a data.
   progressData: (sinceIso) => window.trilho.db('progressData', [sinceIso]),
+  deleteCard: (id) => op('deleteCard', id),
+  saveHighlight: (hl) => op('saveHighlight', hl),
+  deleteHighlight: (id) => op('deleteHighlight', id),
+  // Leitura depois das gravações pendentes: os grifos de um material.
+  highlightsFor: (materialId) => queue.then(() => window.trilho.db('highlightsFor', [materialId])),
 };
