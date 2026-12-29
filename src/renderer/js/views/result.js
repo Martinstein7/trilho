@@ -7,6 +7,7 @@ import { state, getLesson, replaceBoard, settings, updateCards } from '../state.
 import { db } from '../db.js';
 import { recordAttempt, forcePass, nextLessonIndex } from '../core/progress.js';
 import { missedPoints } from '../core/grading.js';
+import { explainAnswers } from '../core/weak.js';
 import { scheduleLessonCards } from '../core/srs.js';
 import { toDay } from '../core/dates.js';
 import { showAiError } from '../ai.js';
@@ -32,7 +33,11 @@ export function render({ boardId, lessonId, kind, result }) {
     result.recorded = true;
     result.passed = out.passed;
     ({ board, lesson, index } = getLesson(boardId, lessonId));
-    db.recordAttempt(lesson, lesson.attempts.at(-1));
+    // Cada resposta vai com o ponto essencial que cobra: é o que alimenta os pontos fracos.
+    const answers = kind === 'quiz'
+      ? (result.review || []).map((r) => ({ point: r.point, correct: r.correct }))
+      : explainAnswers(lesson.keyPoints, result.missing || []);
+    db.recordAttempt(lesson, { ...lesson.attempts.at(-1), answers });
     if (out.passed) scheduleCards(lessonId);
   }
   const passed = result.passed;

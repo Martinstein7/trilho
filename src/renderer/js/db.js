@@ -48,4 +48,7 @@ export const db = {
   endSession: (id, minutes) => op('endSession', id, minutes),
   studyMinutesSince: (iso) => window.trilho.db('studyMinutesSince', [iso]),
   search: (text) => window.trilho.db('search', [text]),
+  recordPractice: (lessonId, answers) => op('recordPractice', lessonId, answers),
+  // Leitura direta (sem fila): respostas, revisões, tentativas e sessões desde a data.
+  progressData: (sinceIso) => window.trilho.db('progressData', [sinceIso]),
 };
