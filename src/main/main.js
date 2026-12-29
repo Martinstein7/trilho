@@ -356,7 +356,7 @@ app.whenReady().then(async () => {
   }
   data.dailyBackup();
   vault = new KeyVault(path.join(userData, 'chave.bin'));
-  materialStore = createMaterialStore({ run: (op, args) => data.internal(op, args), filesDir });
+  materialStore = createMaterialStore({ run: (op, args) => data.internal(op, args), filesDir, settings: () => ({ ...DEFAULT_SETTINGS, ...data.getSettings() }) });
   runAi = await setupAi();
 
   // pdf.js (visualizador de PDF com grifos) vem direto do pacote pdfjs-dist.

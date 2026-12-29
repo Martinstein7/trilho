@@ -8,7 +8,8 @@ import { planMaterials } from './matcontext.js';
 const SAFE_FILE = /^[\w.-]+\.pdf$/i;
 
 // run(op, args) é o executor do serviço de dados; filesDir é a pasta "arquivos".
-export function createMaterialStore({ run, filesDir, extract = extractPdfText }) {
+// settings(): ajustes do app (aiBudget decide se o acesso é por trechos).
+export function createMaterialStore({ run, filesDir, extract = extractPdfText, settings = () => ({}) }) {
   const inFlight = new Map();
 
   const filePath = (m) => (m.file && SAFE_FILE.test(m.file) ? path.join(filesDir, path.basename(m.file)) : null);
@@ -67,7 +68,7 @@ export function createMaterialStore({ run, filesDir, extract = extractPdfText })
   // O que a IA consegue ler de cada material, para mostrar na tela.
   async function access(lessonId) {
     const list = await load(lessonId);
-    const { access: a } = planMaterials(list, { fileSize });
+    const { access: a } = planMaterials(list, { fileSize, excerpts: settings().aiBudget !== 'full' });
     const out = {};
     for (const m of list) out[m.id] = { access: a[m.id], status: m.contentStatus || '', pages: m.contentPages ?? null };
     return out;
