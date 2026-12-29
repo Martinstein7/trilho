@@ -13,6 +13,7 @@ import { youtubeId, embedUrl, watchUrl, guessType, TYPE_LABEL } from '../core/me
 import { askSession, startSession, sessionFor, activeSession } from '../session.js';
 import { ai, showAiError } from '../ai.js';
 import { bindKeys } from '../shortcuts.js';
+import { appendToNotes } from '../core/highlight.js';
 
 export const name = 'lesson';
 
@@ -209,13 +210,18 @@ export function render({ boardId, lessonId, quick = false }) {
   }
 
   // ---------- Visualizador dentro do app ----------
+  // O visualizador de PDF solta o documento ao sair.
+  const dropViewer = () => viewerPane.querySelector('.pdf-viewer')?.destroy?.();
+
   function showContent() {
+    dropViewer();
     viewerPane.hidden = true;
     clear(viewerPane);
     contentPane.hidden = false;
   }
 
   function showViewer(title, node, externalUrl, extraActions = []) {
+    dropViewer();
     contentPane.hidden = true;
     viewerPane.hidden = false;
     clear(viewerPane,
@@ -247,8 +253,23 @@ export function render({ boardId, lessonId, quick = false }) {
       });
       return showViewer(m.title, h('div', { class: 'video-wrap' }, frame), watchUrl(vid));
     }
+    if (m.file && m.type === 'pdf') return openPdf(m);
     if (m.file) return showViewer(m.title, webview(`${location.origin}/arquivos/${encodeURIComponent(m.file)}`));
     if (m.url) return showViewer(m.title, webview(m.url), m.url);
+  }
+
+  // PDF do aluno: visualizador próprio, com grifos que viram anotação ou cartão.
+  async function openPdf(m) {
+    const { pdfViewer } = await import('../pdfviewer.js');
+    const { quoteForNotes } = await import('../core/highlight.js');
+    const url = `${location.origin}/arquivos/${encodeURIComponent(m.file)}`;
+    const viewer = pdfViewer({
+      url, material: m, lesson,
+      onNote: (hl) => { openPanel('right'); right.appendNote(quoteForNotes(hl.text, { page: hl.page, title: m.title })); toast('Trecho enviado para as anotações.'); },
+      onCard: (hl) => { openPanel('right'); right.cardFrom({ back: hl.text, source: 'highlight' }); },
+    });
+    const classic = h('button', { class: 'btn small ghost', title: 'Abrir no visualizador padrão (imprimir, buscar)', onclick: () => showViewer(m.title, webview(url), null) }, 'Visualizador padrão');
+    showViewer(m.title, viewer, null, [classic]);
   }
 
   function openYouTubeSearch(query) {
@@ -332,6 +353,7 @@ export function render({ boardId, lessonId, quick = false }) {
   return {
     node: root,
     leave: () => {
+      dropViewer();
       document.removeEventListener('trilho:session', onSession);
       document.removeEventListener('trilho:open-url', onOpenUrl);
       right.flush();
@@ -451,6 +473,13 @@ function notesAndChat(board, lesson, toggle) {
   // Usado pelos grifos: abre o editor já preenchido.
   aside.cardFrom = async (opts) => { select(2); if (await cardDialog({ board, lesson, ...opts })) { renderCards(); toast('Cartão criado.'); } };
   aside.renderCards = renderCards;
+  // Grifo enviado do PDF: entra no fim das anotações e já grava.
+  aside.appendNote = (block) => {
+    select(0);
+    notes.value = appendToNotes(notes.value, block);
+    flush();
+    notes.scrollTop = notes.scrollHeight;
+  };
   return aside;
 }
 
