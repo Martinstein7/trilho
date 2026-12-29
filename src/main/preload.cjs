@@ -16,6 +16,9 @@ contextBridge.exposeInMainWorld('trilho', {
   setKey: call('key:set'),
   clearKey: call('key:clear'),
   pickPdf: call('file:pick-pdf'),
+  // Exportar anotações: kind 'md' ou 'pdf'; showExport abre a pasta do arquivo.
+  saveExport: call('export:save'),
+  showExport: call('export:show'),
   notify: call('app:notify'),
   openExternal: call('app:open-external'),
   ai: call('ai:run'),

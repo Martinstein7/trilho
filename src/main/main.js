@@ -14,6 +14,7 @@ import { createSearch } from './materials.js';
 import { createMaterialStore } from './matstore.js';
 import { createUpdater, fakeAutoUpdater } from './updater.js';
 import { createReminder } from './reminder.js';
+import { saveExport, htmlToPdf } from './exporter.js';
 import { toDay } from '../renderer/js/core/dates.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -180,6 +181,23 @@ function registerIpc() {
     const out = await data.restoreCopy(src);
     return { boards: out.boards, safety: path.basename(out.safety) };
   });
+
+  // Exportar anotações (Markdown ou PDF). Nos testes, grava direto em TRILHO_EXPORT_DIR.
+  let lastExport = null;
+  handle('export:save', async (kind, name, content) => {
+    const file = await saveExport({
+      kind: String(kind), name, content,
+      testDir: process.env.TRILHO_USER_DATA ? process.env.TRILHO_EXPORT_DIR : null,
+      askPath: async (opts) => {
+        const r = await dialog.showSaveDialog(win, { title: 'Exportar anotações', ...opts });
+        return r.canceled ? null : r.filePath;
+      },
+      toPdf: (html) => htmlToPdf(BrowserWindow, html),
+    });
+    lastExport = file;
+    return file ? { name: path.basename(file) } : null;
+  });
+  handle('export:show', () => { if (lastExport) shell.showItemInFolder(lastExport); });
 
   handle('key:status', () => vault.status());
   handle('key:set', (key) => vault.set(key));
