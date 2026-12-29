@@ -3,6 +3,7 @@ import { app, BrowserWindow, ipcMain, dialog, Notification, shell, session, Tray
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { startServer } from './server.js';
 import { createDataService } from './db/service.js';
 import { KeyVault } from './keys.js';
@@ -358,7 +359,9 @@ app.whenReady().then(async () => {
   materialStore = createMaterialStore({ run: (op, args) => data.internal(op, args), filesDir });
   runAi = await setupAi();
 
-  const { port } = await startServer({ '/': RENDERER, '/arquivos/': filesDir });
+  // pdf.js (visualizador de PDF com grifos) vem direto do pacote pdfjs-dist.
+  const pdfjsDir = path.dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'));
+  const { port } = await startServer({ '/': RENDERER, '/arquivos/': filesDir, '/pdfjs/': pdfjsDir });
   origin = `http://localhost:${port}`;
 
   // Só notificações e tela cheia (vídeos) são permitidas.

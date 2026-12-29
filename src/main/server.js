@@ -16,6 +16,10 @@ const TYPES = {
   '.ico': 'image/x-icon',
   '.pdf': 'application/pdf',
   '.txt': 'text/plain; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.bcmap': 'application/octet-stream',
+  '.pfb': 'application/octet-stream',
+  '.ttf': 'font/ttf',
 };
 
 // mounts: { '/': pastaDaInterface, '/arquivos/': pastaDosArquivosDoUsuario }
