@@ -51,7 +51,16 @@ async function launch() {
   await wait(1500);
 }
 
-const send = (method, params = {}) => new Promise((r) => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+// Cada comando tem 30 s: se o app travar, o roteiro falha logo dizendo qual comando ficou sem resposta.
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = ++seq;
+  const timer = setTimeout(() => {
+    pending.delete(id);
+    reject(new Error(`sem resposta em 30 s: ${method}${params.expression ? ` (${String(params.expression).slice(14, 90)}…)` : ''}`));
+  }, 30_000);
+  pending.set(id, (msg) => { clearTimeout(timer); resolve(msg); });
+  ws.send(JSON.stringify({ id, method, params }));
+});
 
 async function evaluate(expr) {
   const r = await send('Runtime.evaluate', { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true });
