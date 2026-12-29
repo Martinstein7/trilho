@@ -11,6 +11,11 @@ export const DEFAULT_SETTINGS = {
   pomodoro: { focus: 25, pause: 5, cycles: 4 },
   textModels: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'],
   searchModels: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+  // Lembrete diário e bandeja.
+  reminderOn: true,
+  reminderTime: '19:00',
+  closeToTray: true,
+  openAtLogin: false,
 };
 
 export function defaultData() {
