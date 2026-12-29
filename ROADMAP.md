@@ -6,7 +6,7 @@
 - Página de progresso com pontos fracos: onde você erra mais e o que revisar.
 - Lembrete de revisão (aviso do Windows, app na bandeja).
 
-## 0.4 (em construção)
+## 0.4 (feita)
 
 1. Editar a trilha depois de criada: refazer uma aula com a IA (com instruções), dividir uma aula longa, inserir uma aula no meio, remover e reordenar.
 2. Criar, editar e apagar cartões à mão, ligados à aula e ao ponto essencial.
