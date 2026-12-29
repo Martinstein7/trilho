@@ -12,6 +12,7 @@ import { Gemini } from './gemini.js';
 import { createAiRunner } from './aitasks.js';
 import { createSearch } from './materials.js';
 import { createMaterialStore } from './matstore.js';
+import { createUpdater, fakeAutoUpdater } from './updater.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RENDERER = path.join(here, '..', 'renderer');
@@ -29,6 +30,7 @@ let vault;
 let filesDir;
 let runAi;
 let materialStore;
+let updater;
 
 function isHttp(url) {
   return /^https?:\/\//i.test(url);
@@ -190,9 +192,36 @@ function registerIpc() {
     if (win && !win.isFocused()) win.flashFrame(true);
   });
 
+  handle('update:state', () => updater.getState());
+  handle('update:check', () => updater.check());
+  handle('update:apply', () => updater.apply());
+
   handle('app:open-external', (url) => {
     if (isHttp(url)) shell.openExternal(url);
   });
+}
+
+// Atualização: instalado baixa sozinho; portátil avisa. Em desenvolvimento e nos testes não procura nada,
+// a não ser com TRILHO_FAKE_UPDATE (só fora do pacote), que simula uma versão nova.
+async function setupUpdater() {
+  const fake = process.env.TRILHO_FAKE_UPDATE && !app.isPackaged;
+  let mode = 'installed';
+  if (process.env.PORTABLE_EXECUTABLE_DIR) mode = 'portable';
+  if ((!app.isPackaged || process.env.TRILHO_USER_DATA) && !fake) mode = 'dev';
+  let autoUpdater = null;
+  if (fake) autoUpdater = fakeAutoUpdater();
+  else if (mode === 'installed') autoUpdater = (await import('electron-updater')).default.autoUpdater;
+  updater = createUpdater({
+    currentVersion: app.getVersion(),
+    mode: fake ? 'installed' : mode,
+    autoUpdater,
+    openExternal: (url) => { if (isHttp(url)) shell.openExternal(url); },
+    onState: (s) => { if (win && !win.isDestroyed()) win.webContents.send('update:changed', s); },
+  });
+  if (mode === 'dev' && !fake) return;
+  // Primeira busca logo depois de abrir; depois a cada 6 horas.
+  setTimeout(() => updater.check(), fake ? 500 : 8000);
+  setInterval(() => updater.check(), 6 * 60 * 60 * 1000);
 }
 
 app.whenReady().then(async () => {
@@ -231,6 +260,7 @@ app.whenReady().then(async () => {
   hardenWebContents();
   registerIpc();
   createWindow();
+  await setupUpdater();
 });
 
 app.on('second-instance', () => {
