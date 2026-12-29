@@ -336,3 +336,4 @@ dialog.modal::backdrop { background: rgba(10, 12, 16, 0.45); }
 .shortcuts kbd { color: var(--ink); }
 .spacer { flex: 1; }
 .field-hint { font-weight: 400; font-size: var(--t-sm); color: var(--muted); }
+#toast .toast-action { color: inherit; margin-left: 8px; }
