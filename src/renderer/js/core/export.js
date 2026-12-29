@@ -17,6 +17,15 @@ export function exportName(board, ext, date = new Date()) {
 // Uma linha de Markdown não pode quebrar a lista: junta as quebras de linha.
 const oneLine = (s) => String(s || '').replace(/\s*\n+\s*/g, ' ').trim();
 
+// Títulos dentro das anotações descem dois níveis (# vira ###) para ficar abaixo do título da aula.
+export function demoteHeadings(md) {
+  let fence = false;
+  return md.split('\n').map((line) => {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    return !fence && /^#{1,4}\s/.test(line) ? `##${line}` : line;
+  }).join('\n');
+}
+
 // options: keyPoints (pontos essenciais), myCards (cartões feitos à mão e de grifos).
 // Devolve null quando não há nada para exportar.
 export function notesMarkdown(board, cards, { keyPoints = true, myCards = true, date = new Date() } = {}) {
@@ -29,7 +38,7 @@ export function notesMarkdown(board, cards, { keyPoints = true, myCards = true, 
     if (keyPoints && lesson.keyPoints?.length) {
       parts.push('**Pontos essenciais**', lesson.keyPoints.map((p) => `- ${oneLine(p)}`).join('\n'));
     }
-    if (notes) parts.push('**Anotações**', notes);
+    if (notes) parts.push('**Anotações**', demoteHeadings(notes));
     if (own.length) parts.push('**Meus cartões**', own.map((c) => `- **${oneLine(c.front)}**: ${oneLine(c.back)}`).join('\n'));
     sections.push(parts.join('\n\n'));
   });
@@ -45,10 +54,10 @@ export function printableHtml(title, body) {
 <title>${esc}</title><style>
 body { font-family: Georgia, 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.55; color: #1a1a1a; margin: 0; }
 h1 { font-family: 'Segoe UI', Arial, sans-serif; font-size: 22pt; margin: 0 0 4pt; }
-h1 + p { color: #666; margin-top: 0; }
+h1:first-child + p { color: #666; margin-top: 0; }
 h2 { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15pt; margin: 22pt 0 6pt; padding-top: 10pt; border-top: 1px solid #ddd; break-after: avoid; }
-h3, h4 { font-family: 'Segoe UI', Arial, sans-serif; break-after: avoid; }
-p > strong:only-child { font-family: 'Segoe UI', Arial, sans-serif; font-size: 9.5pt; text-transform: none; color: #555; }
+h3, h4, h5, h6 { font-family: 'Segoe UI', Arial, sans-serif; font-size: 12pt; break-after: avoid; }
+h3 { font-size: 13pt; }
 li { margin: 2pt 0; }
 blockquote { margin: 6pt 0; padding: 2pt 10pt; border-left: 3px solid #bbb; color: #333; }
 code, pre { font-family: Consolas, monospace; font-size: 10pt; }

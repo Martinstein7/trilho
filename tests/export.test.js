@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { slug, exportName, notesMarkdown, printableHtml } from '../src/renderer/js/core/export.js';
+import { slug, exportName, notesMarkdown, printableHtml, demoteHeadings } from '../src/renderer/js/core/export.js';
 
 const board = {
   title: 'Cálculo I: derivadas',
@@ -52,4 +52,8 @@ test('página para PDF escapa o título e bloqueia scripts', () => {
   assert.ok(html.includes('<title>&lt;b&gt;x&lt;/b&gt;</title>'));
   assert.ok(html.includes("default-src 'none'"));
   assert.ok(html.includes('<body><p>oi</p></body>'));
+});
+
+test('títulos das anotações descem dois níveis, menos dentro de código', () => {
+  assert.equal(demoteHeadings('# Resumo\ntexto #1\n```\n# comentário\n```\n#### Fim'), '### Resumo\ntexto #1\n```\n# comentário\n```\n###### Fim');
 });
