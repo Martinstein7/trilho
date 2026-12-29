@@ -223,6 +223,13 @@ textarea.field { height: auto; padding: 8px 12px; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
 #toast[data-kind='error'] { background: var(--bad); color: var(--on-status); }
 
+/* Caixas de marcar */
+.check { display: flex; align-items: center; gap: 8px; min-height: var(--h-sm); cursor: pointer; }
+.check input[type='checkbox'] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--ink); cursor: pointer; }
+
+.check-line { display: flex; align-items: center; gap: 12px; }
+.check-line .field.short { width: 128px; height: var(--h-md); }
+
 /* Aviso de versão nova */
 .update-note {
   position: fixed; right: 24px; bottom: 24px; z-index: 40; width: min(360px, calc(100vw - 48px));

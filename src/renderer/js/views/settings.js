@@ -110,6 +110,24 @@ export async function render({ focusKey = false, newBoard = false } = {}) {
     return h('label', { class: 'label' }, label, h('small', {}, help), ta);
   };
 
+  // ---- Lembrete e bandeja ----
+  const check = (key, label, onChange) => {
+    const box = h('input', { type: 'checkbox', checked: s[key] !== false && !!s[key] });
+    box.addEventListener('change', () => { setSetting(key, box.checked); onChange?.(box.checked, box); });
+    return h('label', { class: 'check' }, box, h('span', {}, label));
+  };
+  const time = h('input', { type: 'time', class: 'field short', value: s.reminderTime || '19:00', 'aria-label': 'Horário do lembrete' });
+  time.addEventListener('change', () => {
+    if (!/^\d{2}:\d{2}$/.test(time.value)) return;
+    setSetting('reminderTime', time.value);
+    setSetting('lastReminderDay', '');
+  });
+  const loginRow = h('div', { class: 'stack' });
+  window.trilho.loginSupported().then((ok) => {
+    if (!ok) return;
+    loginRow.append(check('openAtLogin', 'Abrir o Trilho junto com o Windows (começa escondido, perto do relógio)', (on) => window.trilho.setOpenAtLogin(on)));
+  });
+
   // ---- Atualização ----
   const updBox = h('div', { class: 'stack' });
   const renderUpd = (st) => {
@@ -155,6 +173,13 @@ export async function render({ focusKey = false, newBoard = false } = {}) {
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: exportCopy }, 'Exportar cópia'),
         h('button', { class: 'btn', onclick: restoreCopy }, 'Restaurar cópia'))),
+    h('section', { class: 'card-section', id: 'tray' },
+      h('h2', {}, 'Lembrete e bandeja'),
+      h('div', { class: 'check-line' }, check('reminderOn', 'Lembrar de revisar todo dia às'), time),
+      h('p', { class: 'muted' }, 'O aviso só aparece se houver cartões para revisar, uma vez por dia.'),
+      check('closeToTray', 'Ao fechar a janela, manter o Trilho perto do relógio (necessário para o lembrete)'),
+      loginRow,
+      h('button', { class: 'btn', type: 'button', onclick: async () => { await flush(); window.trilho.quitApp(); } }, 'Sair do Trilho')),
     h('section', { class: 'card-section', id: 'updates' },
       h('h2', {}, 'Atualização'),
       updBox),
