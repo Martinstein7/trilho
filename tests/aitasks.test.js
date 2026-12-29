@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeQuiz, normalizePlan, normalizeGrade, createAiRunner } from '../src/main/aitasks.js';
+import { normalizeQuiz, normalizePlan, normalizeGrade, normalizeSplit, createAiRunner } from '../src/main/aitasks.js';
 import { GeminiError } from '../src/main/gemini.js';
 
 const q = (i) => ({ question: `P${i}`, options: ['a', 'b', 'c', 'd'], answer: i % 4, explanation: 'e', point: 'p' });
@@ -128,4 +128,34 @@ test('tarefa weak manda o ponto e as perguntas já vistas', async () => {
   assert.equal(r.ok, true);
   assert.match(sent, /ponto fraco dele\):\n"Soma de vetores"/);
   assert.match(sent, /Quanto é 1\+1\?/);
+});
+
+test('normalizeSplit exige duas partes com título', () => {
+  const r = normalizeSplit({ parts: [{ title: 'A', objective: 'o', keyPoints: ['1', '', '2', '3', '4', '5'] }, { title: 'B' }, { title: 'C' }] });
+  assert.deepEqual(r.parts.map((p) => p.title), ['A', 'B']);
+  assert.deepEqual(r.parts[0].keyPoints, ['1', '2', '3', '4']);
+  assert.throws(() => normalizeSplit({ parts: [{ title: 'só uma' }, { title: '' }] }), { code: 'bad_response' });
+});
+
+test('refazer a aula manda o pedido entre aspas e aceita pontos novos; dividir não manda materiais', async () => {
+  const calls = [];
+  const gemini = {
+    async json(models, req) {
+      calls.push(req);
+      if (req.prompt.includes('Divida em DUAS')) return { parts: [{ title: 'P1', objective: 'o', keyPoints: ['a', 'b'] }, { title: 'P2', objective: 'o', keyPoints: ['c', 'd'] }] };
+      return { content: 'novo', keyPoints: ['k1', 'k2', 'k3'], cards: [] };
+    },
+  };
+  const run = createAiRunner({ gemini, settings, materials });
+  const r = await run('content', { board, lesson, lessonId: 'l1', minutes: 25, redo: true, instructions: 'mais exemplos, nível básico' });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.data.keyPoints, ['k1', 'k2', 'k3']);
+  assert.ok(calls[0].prompt.includes('REFAZER') && calls[0].prompt.includes('"mais exemplos, nível básico"'));
+  assert.ok(calls[0].schema.properties.keyPoints);
+  const plain = await run('content', { board, lesson, lessonId: 'l1', minutes: 25 });
+  assert.equal(plain.data.keyPoints, undefined);
+  assert.ok(!calls[1].prompt.includes('REFAZER') && !calls[1].schema.properties.keyPoints);
+  const s = await run('split', { board, lesson, lessonId: 'l1' });
+  assert.deepEqual(s.data.parts.map((p) => p.title), ['P1', 'P2']);
+  assert.ok(!calls[2].prompt.includes('MATERIAIS DO ALUNO'));
 });

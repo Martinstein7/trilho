@@ -14,6 +14,14 @@ export function normalizePlan(r) {
   return { lessons: lessons.slice(0, 9) };
 }
 
+export function normalizeSplit(r) {
+  const parts = list(r?.parts)
+    .map((x) => ({ title: s(x.title, 120), objective: s(x.objective, 400), keyPoints: list(x.keyPoints).map((p) => s(p, 300)).filter(Boolean).slice(0, 4) }))
+    .filter((x) => x.title);
+  if (parts.length < 2) throw new GeminiError('bad_response', MESSAGES.bad_response);
+  return { parts: parts.slice(0, 2) };
+}
+
 export function normalizeQuiz(r) {
   const questions = list(r?.questions)
     .map((q) => ({
@@ -96,8 +104,10 @@ export function createAiRunner({ gemini, settings, searchMaterials, materials = 
       const r = await json('content', tasks.content(p), 0.7, lid(p));
       const content = s(r.data?.content, 40000);
       if (!content) throw new GeminiError('bad_response', MESSAGES.bad_response);
-      return withReport({ content, ...normalizeCards(r.data) }, r);
+      const keyPoints = p?.redo ? list(r.data?.keyPoints).map((x) => s(x, 300)).filter(Boolean).slice(0, 5) : [];
+      return withReport({ content, ...(keyPoints.length >= 2 ? { keyPoints } : {}), ...normalizeCards(r.data) }, r);
     },
+    split: async (p) => normalizeSplit((await json('split', tasks.split(p), 0.4)).data),
     quiz: async (p) => { const r = await json('quiz', tasks.quiz(p), 0.8, lid(p)); return withReport(normalizeQuiz(r.data), r); },
     cards: async (p) => { const r = await json('cards', tasks.cards(p), 0.6, lid(p)); return withReport(normalizeCards(r.data), r); },
     grade: async (p) => { const r = await json('grade', tasks.grade(p), 0.2, lid(p)); return withReport(normalizeGrade(r.data), r); },
