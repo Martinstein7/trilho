@@ -115,6 +115,31 @@ ${(lesson.content || '').slice(0, 6000)}
 Escreva um reforço curto só desses pontos, explicando de um jeito DIFERENTE do original: outra analogia, um exemplo passo a passo, e aponte a confusão mais comum. Termine com 2 perguntas rápidas de autoverificação com resposta logo abaixo.`,
   }),
 
+  weak: ({ board, lesson, point, seen = [] }) => ({
+    schema: obj({
+      content: str('Reforço curto do ponto em markdown'),
+      questions: arr(obj({
+        question: str(),
+        options: arr(str(), { minItems: 4, maxItems: 4 }),
+        answer: S('INTEGER', { description: 'Índice da opção correta, de 0 a 3' }),
+        explanation: str('Por que a correta está certa, em 1 ou 2 frases'),
+      }), { minItems: 3, maxItems: 3 }),
+    }),
+    prompt: `${ctx(board, lesson)}
+
+O aluno está com dificuldade neste ponto (é um ponto fraco dele):
+"${point || lesson.title}"
+${seen.length ? `\nPerguntas que ele já viu sobre isso (não repita):\n${seen.map((q) => `- ${q}`).join('\n')}\n` : ''}
+Explicação original da aula (não repita do mesmo jeito):
+${(lesson.content || '').slice(0, 6000)}
+
+Escreva um reforço curto, para ler em 3 a 5 minutos, só desse ponto:
+- explique de um jeito diferente do original, com um exemplo passo a passo;
+- aponte a confusão mais comum e como evitar;
+- use seções ## curtas; não repita o título da aula.
+Depois crie exatamente 3 perguntas de múltipla escolha sobre esse ponto, com 4 opções e só uma correta, para o aluno confirmar se entendeu. Varie a posição da resposta correta.`,
+  }),
+
   rank: ({ board, lesson, materials }) => ({
     schema: obj({
       ranked: arr(obj({ id: str(), note: str('Para que serve este material, uma frase curta') })),

@@ -28,6 +28,16 @@ export function normalizeQuiz(r) {
   return { questions: questions.slice(0, 7) };
 }
 
+// Reforço de ponto fraco: explicação curta e 3 perguntas de confirmação.
+export function normalizeWeak(r) {
+  const content = s(r?.content, 20000);
+  const questions = list(r?.questions)
+    .map((q) => ({ question: s(q.question, 600), options: list(q.options).map((o) => s(o, 300)).slice(0, 4), answer: Number.isInteger(q.answer) ? q.answer : Number.parseInt(q.answer, 10), explanation: s(q.explanation, 800) }))
+    .filter((q) => q.question && q.options.length === 4 && q.answer >= 0 && q.answer < 4 && q.options.every(Boolean));
+  if (!content || questions.length < 2) throw new GeminiError('bad_response', MESSAGES.bad_response);
+  return { content, questions: questions.slice(0, 3) };
+}
+
 export function normalizeCards(r) {
   return { cards: list(r?.cards).map((c) => ({ front: s(c.front, 400), back: s(c.back, 800), point: s(c.point, 300) })).filter((c) => c.front && c.back).slice(0, 10) };
 }
@@ -45,6 +55,7 @@ const MATERIAL_HINT = {
   grade: 'Ao julgar a correção, considere também o que está nos materiais do aluno.',
   reinforce: 'Use os materiais do aluno para achar outra forma de explicar, quando ajudarem.',
   rank: 'Use os trechos dos materiais para julgar a qualidade e o nível de cada um.',
+  weak: 'Use os materiais do aluno como base do reforço quando tratarem desse ponto, dizendo de qual material veio a ideia.',
 };
 
 // materials: { load(lessonId) -> lista do banco (lê PDFs pendentes), fileSize(m), readFile(m) }
@@ -93,6 +104,10 @@ export function createAiRunner({ gemini, settings, searchMaterials, materials = 
     reinforce: async (p) => {
       const r = await json('reinforce', tasks.reinforce(p), 0.8, lid(p));
       return withReport({ content: s(r.data?.content, 30000) }, r);
+    },
+    weak: async (p) => {
+      const r = await json('weak', tasks.weak({ ...p, point: s(p.point, 300), seen: list(p.seen).map((x) => s(x, 300)).slice(0, 10) }), 0.7, lid(p));
+      return withReport(normalizeWeak(r.data), r);
     },
     rank: async (p) => {
       const { data: r } = await json('rank', tasks.rank(p), 0.3, lid(p));
