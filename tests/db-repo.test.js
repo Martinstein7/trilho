@@ -152,3 +152,28 @@ test('lê o JSON antigo pelo .bak quando o principal está corrompido', () => {
   assert.deepEqual(readJsonData(file), { boards: [] });
   assert.equal(readJsonData(path.join(d, 'nao-existe.json')), null);
 });
+
+test('respostas por ponto, treino e dados de progresso', () => {
+  const { repo } = fresh();
+  const { board, cards } = buildBoard(SAMPLE_BOARD);
+  cards[0].point = 'ponto A';
+  repo.createBoardTree(board, cards);
+  const l = board.lessons[0];
+  repo.recordAttempt(l.id, { kind: 'quiz', percent: 50, passed: false, date: '2026-12-20T10:00:00.000Z', answers: [{ point: 'ponto A', correct: false }, { point: 'ponto B', correct: true }] }, { done: false });
+  repo.recordPractice(l.id, [{ point: 'ponto A', correct: true }]);
+  const c = repo.loadAll().cards.find((x) => x.id === cards[0].id);
+  assert.equal(c.point, 'ponto A');
+  repo.reviewCard({ ...c, due: '2026-12-21' }, 'errei');
+  repo.startSession({ boardId: board.id, lessonId: l.id, technique: 'pomodoro', plannedMinutes: 25 });
+  const p = repo.progressData('2026-01-01');
+  assert.deepEqual(p.answers.map((a) => [a.point, a.correct, a.source]), [['ponto A', false, 'quiz'], ['ponto B', true, 'quiz'], ['ponto A', true, 'weak']]);
+  assert.equal(p.reviews.length, 1);
+  assert.equal(p.reviews[0].point, 'ponto A');
+  assert.equal(p.reviews[0].lessonId, l.id);
+  assert.equal(p.attempts[0].percent, 50);
+  assert.equal(p.sessions.length, 1);
+  assert.equal(repo.progressData('2099-01-01').answers.length, 0);
+  // Apagar a aula leva as respostas junto.
+  repo.deleteLesson(l.id);
+  assert.equal(repo.progressData('2026-01-01').answers.length, 0);
+});
