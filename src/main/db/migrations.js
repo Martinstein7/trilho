@@ -206,4 +206,24 @@ export const MIGRATIONS = [
       END;
     `,
   },
+{
+    version: 3,
+    name: 'respostas por ponto e ponto dos cartões',
+    sql: `
+      -- Cada resposta guardada com o ponto essencial que ela cobra: base dos pontos fracos.
+      -- source: 'quiz' (perguntas do fechamento), 'explain' (explicação com as próprias palavras), 'weak' (treino de ponto fraco).
+      CREATE TABLE answers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+        point TEXT NOT NULL DEFAULT '',
+        correct INTEGER NOT NULL,
+        source TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX answers_lesson ON answers(lesson_id, created_at);
+      CREATE INDEX answers_created ON answers(created_at);
+      ALTER TABLE cards ADD COLUMN point TEXT NOT NULL DEFAULT '';
+      CREATE INDEX card_reviews_at ON card_reviews(reviewed_at);
+    `,
+  },
 ];
