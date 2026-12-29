@@ -205,9 +205,14 @@ export function pdfViewer({ url, material, lesson, onNote, onCard }) {
     pending = { page: Number(start.dataset.page), text, rects };
     const r = range.getBoundingClientRect();
     const sb = scroller.getBoundingClientRect();
-    pop.style.left = `${Math.max(8, r.left - sb.left + scroller.scrollLeft + r.width / 2)}px`;
-    pop.style.top = `${r.bottom - sb.top + scroller.scrollTop + 8}px`;
     pop.hidden = false;
+    // Centralizada no trecho, sem sair da área visível.
+    const half = pop.offsetWidth / 2;
+    const center = r.left - sb.left + scroller.scrollLeft + r.width / 2;
+    const min = scroller.scrollLeft + half + 8;
+    const max = scroller.scrollLeft + scroller.clientWidth - half - 8;
+    pop.style.left = `${Math.min(Math.max(center, min), Math.max(min, max))}px`;
+    pop.style.top = `${r.bottom - sb.top + scroller.scrollTop + 8}px`;
   }
 
   function saveSelection(kind) {
