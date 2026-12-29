@@ -6,6 +6,7 @@ import { settings, setSetting, flush } from '../state.js';
 import { clampThreshold } from '../core/grading.js';
 import { DEFAULT_SETTINGS } from '../core/model.js';
 import { openNewBoard } from '../newboard.js';
+import { updateState, updateText, applyLabel, onUpdateChange, checkNow } from '../update.js';
 
 export const name = 'settings';
 
@@ -109,7 +110,22 @@ export async function render({ focusKey = false, newBoard = false } = {}) {
     return h('label', { class: 'label' }, label, h('small', {}, help), ta);
   };
 
-  return h('div', { class: 'page narrow settings' },
+  // ---- Atualização ----
+  const updBox = h('div', { class: 'stack' });
+  const renderUpd = (st) => {
+    const label = applyLabel(st);
+    clear(updBox,
+      h('p', { class: 'muted update-status' }, `Versão instalada: ${st.current || '—'}. ${updateText(st)}`.trim()),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', type: 'button', disabled: ['checking', 'downloading'].includes(st.status) || st.mode === 'dev', onclick: checkNow }, 'Procurar atualização'),
+        label ? h('button', { class: 'btn primary', type: 'button', onclick: () => window.trilho.applyUpdate() }, label) : null),
+      st.mode === 'dev' ? h('p', { class: 'muted' }, 'A atualização automática só funciona no app instalado ou portátil.') : null,
+      st.mode === 'portable' ? h('p', { class: 'muted' }, 'Versão portátil: quando houver versão nova, o Trilho avisa e abre o download. Baixe o arquivo novo e use no lugar deste; seus dados continuam os mesmos.') : null);
+  };
+  renderUpd(updateState());
+  const stopUpd = onUpdateChange(renderUpd);
+
+  return { leave: stopUpd, node: h('div', { class: 'page narrow settings' },
     h('h1', {}, 'Ajustes'),
     h('section', { class: 'card-section', id: 'key' },
       h('h2', {}, 'Chave do Gemini'),
@@ -139,8 +155,11 @@ export async function render({ focusKey = false, newBoard = false } = {}) {
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: exportCopy }, 'Exportar cópia'),
         h('button', { class: 'btn', onclick: restoreCopy }, 'Restaurar cópia'))),
+    h('section', { class: 'card-section', id: 'updates' },
+      h('h2', {}, 'Atualização'),
+      updBox),
     h('section', { class: 'card-section' },
       h('h2', {}, 'Quadros'),
       h('button', { class: 'btn', onclick: openNewBoard }, icon('plus'), 'Novo quadro'),
-      h('button', { class: 'link-btn', onclick: () => go('home') }, 'Voltar ao início')));
+      h('button', { class: 'link-btn', onclick: () => go('home') }, 'Voltar ao início'))) };
 }
