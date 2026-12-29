@@ -74,3 +74,32 @@ test('avisa o que foi cortado e o marcador muda a cada pedido', () => {
 test('sem materiais não há bloco', () => {
   assert.equal(buildMaterialBlock(planMaterials([])).text, '');
 });
+
+test('modo econômico: pequeno vai inteiro, grande só com os trechos do pedido', () => {
+  const big = [
+    'Introdução histórica sobre a biologia e seus pioneiros.',
+    'A fotossíntese acontece no cloroplasto e usa a luz do sol para produzir glicose.',
+    'Receitas de bolo não têm relação com o assunto.',
+    'A respiração celular acontece na mitocôndria e libera energia.',
+  ].map((p) => `${p} ${'Texto de enchimento sobre outro tema qualquer. '.repeat(25)}`).join('\n\n');
+  const mats = [
+    { id: 's', type: 'text', title: 'Resumo', text: 'Resumo curto de aula.' },
+    { id: 'b', type: 'text', title: 'Apostila', text: big },
+  ];
+  const plan = planMaterials(mats, { chars: 3000, excerpts: true, query: { text: 'fotossíntese cloroplasto glicose', points: ['respiração na mitocôndria'] } });
+  assert.deepEqual(plan.access, { s: 'full', b: 'excerpts' });
+  const text = plan.items[1].text;
+  assert.ok(text.includes('fotossíntese acontece no cloroplasto') && text.includes('respiração celular'), 'trechos do pedido e do ponto');
+  assert.ok(!text.includes('Receitas de bolo'));
+  assert.ok(text.includes('[…]'));
+  const block = buildMaterialBlock(plan, { boundary: 'x' });
+  assert.ok(block.text.includes('leitura=trechos') && block.text.includes('separadas por […]'));
+  assert.equal(block.total, big.length + 'Resumo curto de aula.'.length);
+  assert.ok(block.sent < block.total / 2 && block.sent <= 3000);
+  assert.deepEqual(block.cut, []);
+});
+
+test('modo econômico sem pedido só calcula o acesso para a tela', () => {
+  const plan = planMaterials([{ id: 'b', type: 'text', title: 'Grande', text: 'palavra '.repeat(1000) }], { excerpts: true });
+  assert.equal(plan.access.b, 'excerpts');
+});
