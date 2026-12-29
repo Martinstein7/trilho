@@ -20,6 +20,11 @@ contextBridge.exposeInMainWorld('trilho', {
   openExternal: call('app:open-external'),
   ai: call('ai:run'),
   materialAccess: call('materials:access'),
+  // Atualização: estado atual, procurar agora, aplicar (instalar ou abrir o download) e avisos de mudança.
+  updateState: call('update:state'),
+  checkUpdate: call('update:check'),
+  applyUpdate: call('update:apply'),
+  onUpdate: (fn) => ipcRenderer.on('update:changed', (_e, s) => fn(s)),
   // Fechamento seguro: o principal avisa, a interface grava e confirma.
   onBeforeClose: (fn) => ipcRenderer.on('app:before-close', () => fn()),
   closeReady: () => ipcRenderer.send('app:close-ready'),
