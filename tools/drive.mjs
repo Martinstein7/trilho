@@ -79,7 +79,16 @@ async function click(selector) {
 async function clickText(text, selector = 'button') {
   return evaluate(`const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find(b => b.textContent.trim().includes(${JSON.stringify(text)}) && b.offsetParent !== null); if (!el) throw new Error('não achei botão ${text.replace(/'/g, '')}'); el.click(); return true;`);
 }
-// Simula o tamanho da janela (largura x altura da área da página).
+// Aperta uma tecla de verdade (CDP), ex.: press('n'), press('ArrowRight', { alt: true }), press('?').
+const KEY_CODES = { ' ': 32, Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, '?': 191, '[': 219, ']': 221 };
+async function press(key, { ctrl = false, alt = false, shift = false } = {}) {
+  const modifiers = (alt ? 1 : 0) | (ctrl ? 2 : 0) | (shift || key === '?' ? 8 : 0);
+  const code = KEY_CODES[key] ?? key.toUpperCase().charCodeAt(0);
+  const text = key.length === 1 && !ctrl && !alt ? key : undefined;
+  await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, text, modifiers, windowsVirtualKeyCode: code });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key, modifiers, windowsVirtualKeyCode: code });
+  await wait(120);
+}// Simula o tamanho da janela (largura x altura da área da página).
 async function setSize(width, height) {
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await wait(250);
@@ -125,7 +134,7 @@ let code = 0;
 try {
   await launch();
   const script = await import(pathToFileURL(path.resolve(scriptPath)).href);
-  await script.default({ evaluate, shot, wait, click, clickText, send, relaunch, setSize, closeWindow, waitExit, openAgain, dir: userData });
+  await script.default({ evaluate, shot, wait, click, clickText, send, relaunch, setSize, closeWindow, waitExit, openAgain, press, dir: userData });
   console.log('ROTEIRO OK');
 } catch (e) {
   console.error('ROTEIRO FALHOU:', e.message);
