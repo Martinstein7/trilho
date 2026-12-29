@@ -1,5 +1,5 @@
 // Processo principal do Trilho.
-import { app, BrowserWindow, ipcMain, dialog, Notification, shell, session } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, Notification, shell, session, Tray, Menu, nativeImage } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,8 @@ import { createAiRunner } from './aitasks.js';
 import { createSearch } from './materials.js';
 import { createMaterialStore } from './matstore.js';
 import { createUpdater, fakeAutoUpdater } from './updater.js';
+import { createReminder } from './reminder.js';
+import { toDay } from '../renderer/js/core/dates.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RENDERER = path.join(here, '..', 'renderer');
@@ -31,6 +33,13 @@ let filesDir;
 let runAi;
 let materialStore;
 let updater;
+let tray = null;
+let quitting = false;
+const startHidden = process.argv.includes('--hidden');
+
+const appSettings = () => ({ ...DEFAULT_SETTINGS, ...data.getSettings() });
+// Nos testes automáticos o X fecha de verdade (TRILHO_CLOSE_QUITS=1), como antes da bandeja.
+const keepInTray = () => process.env.TRILHO_CLOSE_QUITS !== '1' && appSettings().closeToTray !== false;
 
 function isHttp(url) {
   return /^https?:\/\//i.test(url);
@@ -102,7 +111,8 @@ function createWindow() {
       spellcheck: true,
     },
   });
-  win.once('ready-to-show', () => win.show());
+  // Aberto junto com o Windows (--hidden): começa só na bandeja.
+  win.once('ready-to-show', () => { if (!startHidden) win.show(); });
 
   // Antes de fechar, a interface grava o que está nos campos (ex.: anotação recém-digitada).
   // A janela só fecha quando a gravação for confirmada, ou depois de 3 segundos.
@@ -112,6 +122,11 @@ function createWindow() {
   win.on('close', (event) => {
     if (closeAllowed || rendererGone) return;
     event.preventDefault();
+    // O X manda para a bandeja; só fecha de verdade ao sair (menu da bandeja, Ajustes ou atualização).
+    if (!quitting && keepInTray()) {
+      hideToTray();
+      return;
+    }
     if (win.__closing) return;
     win.__closing = true;
     const finish = () => {
@@ -192,6 +207,10 @@ function registerIpc() {
     if (win && !win.isFocused()) win.flashFrame(true);
   });
 
+  handle('app:quit', () => { quitting = true; app.quit(); });
+  handle('app:login-item', (on) => applyLoginItem(on));
+  handle('app:login-supported', () => app.isPackaged);
+
   handle('update:state', () => updater.getState());
   handle('update:check', () => updater.check());
   handle('update:apply', () => updater.apply());
@@ -199,6 +218,73 @@ function registerIpc() {
   handle('app:open-external', (url) => {
     if (isHttp(url)) shell.openExternal(url);
   });
+}
+
+// ---------- Bandeja ----------
+function showWindow(view) {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+  if (view) win.webContents.send('app:navigate', view);
+}
+
+function hideToTray() {
+  // Grava o que estiver nos campos antes de sumir da tela.
+  win.webContents.send('app:flush');
+  win.hide();
+  const s = appSettings();
+  if (!s.trayNoticeSeen && tray) {
+    tray.displayBalloon({
+      iconType: 'info',
+      title: 'O Trilho continua aberto',
+      content: 'Ele fica aqui perto do relógio para lembrar suas revisões. Para sair, clique com o botão direito no ícone e escolha Sair.',
+    });
+    data.run('setSetting', ['trayNoticeSeen', true]);
+  }
+}
+
+function trayMenu() {
+  const due = data.internal('dueCount', [toDay()]);
+  return Menu.buildFromTemplate([
+    { label: 'Abrir o Trilho', click: () => showWindow() },
+    { label: due ? `Revisar agora (${due})` : 'Revisar agora', click: () => showWindow('review') },
+    { type: 'separator' },
+    { label: 'Sair', click: () => { quitting = true; app.quit(); } },
+  ]);
+}
+
+function createTray() {
+  const image = nativeImage.createFromPath(path.join(here, 'icon.png')).resize({ width: 16, height: 16 });
+  tray = new Tray(image);
+  tray.setToolTip('Trilho');
+  tray.on('click', () => showWindow());
+  tray.on('right-click', () => tray.popUpContextMenu(trayMenu()));
+}
+
+// ---------- Lembrete ----------
+function setupReminder() {
+  const reminder = createReminder({
+    getSettings: appSettings,
+    setSetting: (k, v) => data.run('setSetting', [k, v]),
+    dueCount: (day) => data.internal('dueCount', [day]),
+    isWindowFocused: () => !!win && !win.isDestroyed() && win.isVisible() && win.isFocused(),
+    notify: ({ title, body }) => {
+      if (!Notification.isSupported()) return;
+      const n = new Notification({ title, body });
+      n.on('click', () => showWindow('review'));
+      n.show();
+    },
+  });
+  reminder.start();
+}
+
+// Abrir junto com o Windows (só no app instalado ou portátil). Começa escondido, na bandeja.
+function applyLoginItem(on) {
+  if (!app.isPackaged) return false;
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+  app.setLoginItemSettings({ openAtLogin: !!on, path: exe, args: ['--hidden'] });
+  return true;
 }
 
 // Atualização: instalado baixa sozinho; portátil avisa. Em desenvolvimento e nos testes não procura nada,
@@ -260,15 +346,14 @@ app.whenReady().then(async () => {
   hardenWebContents();
   registerIpc();
   createWindow();
+  createTray();
+  setupReminder();
+  if (appSettings().openAtLogin) applyLoginItem(true);
   await setupUpdater();
 });
 
-app.on('second-instance', () => {
-  if (win) {
-    if (win.isMinimized()) win.restore();
-    win.focus();
-  }
-});
+app.on('second-instance', () => showWindow());
+app.on('before-quit', () => { quitting = true; });
 
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => data?.close());
