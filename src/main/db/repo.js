@@ -13,6 +13,7 @@ const parse = (s, fallback) => {
 const str = (v, max = 2_000_000) => String(v ?? '').slice(0, max);
 const int = (v) => (v == null || v === '' ? null : Math.round(Number(v)));
 const bool = (v) => (v ? 1 : 0);
+const CARD_SOURCES = new Set(['ai', 'user', 'highlight']);
 
 export function createRepo(db) {
   const stmts = new Map();
@@ -65,7 +66,7 @@ export function createRepo(db) {
       lessons.get(a.lesson_id)?.attempts.push({ kind: a.kind, percent: a.percent, passed: !!a.passed, forced: !!a.forced, date: a.created_at });
     }
     const cards = q('SELECT * FROM cards').all().map((c) => ({
-      id: c.id, boardId: c.board_id, lessonId: c.lesson_id, front: c.front, back: c.back, point: c.point, due: c.due,
+      id: c.id, boardId: c.board_id, lessonId: c.lesson_id, front: c.front, back: c.back, point: c.point, source: c.source, due: c.due,
       interval: c.interval, ease: c.ease, reps: c.reps, lapses: c.lapses, ...(c.last_review ? { lastReview: c.last_review } : {}),
     }));
     const settings = getSettings();
@@ -253,14 +254,36 @@ export function createRepo(db) {
   function saveCards(cards) {
     tx(() => {
       for (const c of cards) {
-        q(`INSERT INTO cards (id, board_id, lesson_id, front, back, point, due, interval, ease, reps, lapses, last_review)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(id) DO UPDATE SET front = excluded.front, back = excluded.back, point = excluded.point, due = excluded.due, interval = excluded.interval,
+        q(`INSERT INTO cards (id, board_id, lesson_id, front, back, point, due, interval, ease, reps, lapses, last_review, source)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET front = excluded.front, back = excluded.back, point = excluded.point, source = excluded.source, due = excluded.due, interval = excluded.interval,
              ease = excluded.ease, reps = excluded.reps, lapses = excluded.lapses, last_review = excluded.last_review`)
           .run(str(c.id, 80), str(c.boardId, 80), str(c.lessonId, 80), str(c.front, 4000), str(c.back, 8000), str(c.point, 300), c.due ?? null,
-            int(c.interval) ?? 0, Number(c.ease) || 2.5, int(c.reps) ?? 0, int(c.lapses) ?? 0, c.lastReview ?? null);
+            int(c.interval) ?? 0, Number(c.ease) || 2.5, int(c.reps) ?? 0, int(c.lapses) ?? 0, c.lastReview ?? null, CARD_SOURCES.has(c.source) ? c.source : 'ai');
       }
     });
+  }
+
+  function deleteCard(id) {
+    q('DELETE FROM cards WHERE id = ?').run(str(id, 80));
+  }
+
+  // ---------- grifos ----------
+  function highlightsFor(materialId) {
+    return q('SELECT id, lesson_id AS lessonId, material_id AS materialId, page, text, rects, created_at AS createdAt FROM highlights WHERE material_id = ? ORDER BY page, created_at')
+      .all(str(materialId, 80)).map((r) => ({ ...r, rects: parse(r.rects, []) }));
+  }
+
+  function saveHighlight(hl) {
+    const rects = (Array.isArray(hl.rects) ? hl.rects : []).slice(0, 200)
+      .map((r) => [r[0], r[1], r[2], r[3]].map((n) => Math.min(1, Math.max(0, Number(n) || 0))));
+    q(`INSERT INTO highlights (id, lesson_id, material_id, page, text, rects, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET text = excluded.text, rects = excluded.rects`)
+      .run(str(hl.id, 80), str(hl.lessonId, 80), str(hl.materialId, 80), int(hl.page) ?? 1, str(hl.text, 8000), JSON.stringify(rects), hl.createdAt || now());
+  }
+
+  function deleteHighlight(id) {
+    q('DELETE FROM highlights WHERE id = ?').run(str(id, 80));
   }
 
   function reviewCard(card, rating) {
@@ -322,6 +345,6 @@ export function createRepo(db) {
     loadAll, counts, createBoardTree, saveBoard, deleteBoard, saveLesson, reorderLessons, deleteLesson,
     setMaterials, materialsForAi, setMaterialContent, saveNote, addChat, setQuiz, recordAttempt, setLessonProgress, setReinforcement, setReinforcementDismissed,
     saveCards, reviewCard, getSettings, setSetting, startSession, endSession, studyMinutesSince, search,
-    recordPractice, progressData, dueCount,
+    recordPractice, progressData, dueCount, deleteCard, highlightsFor, saveHighlight, deleteHighlight,
   };
 }

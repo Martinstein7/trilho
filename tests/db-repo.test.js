@@ -189,3 +189,37 @@ test('conta os cartões que vencem até hoje', () => {
   repo.deleteBoard(board.id);
   assert.equal(repo.dueCount('2026-12-29'), 0);
 });
+
+test('cartão feito à mão guarda a origem e some com as revisões ao apagar', () => {
+  const { db, repo } = fresh();
+  const { board, cards } = buildBoard(SAMPLE_BOARD);
+  repo.createBoardTree(board, cards);
+  const mine = { ...cards[0], id: 'c_mao', front: 'Minha pergunta', back: 'Minha resposta', source: 'user', due: null };
+  repo.saveCards([mine]);
+  repo.reviewCard(reviewCard(mine, 'lembrei', '2026-12-20'), 'lembrei');
+  const loaded = repo.loadAll().cards.find((c) => c.id === 'c_mao');
+  assert.equal(loaded.source, 'user');
+  assert.equal(repo.loadAll().cards.find((c) => c.id === cards[1].id).source, 'ai');
+  repo.saveCards([{ ...mine, source: 'qualquer' }]);
+  assert.equal(repo.loadAll().cards.find((c) => c.id === 'c_mao').source, 'ai');
+  repo.deleteCard('c_mao');
+  assert.equal(repo.loadAll().cards.some((c) => c.id === 'c_mao'), false);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM card_reviews WHERE card_id = 'c_mao'").get().n, 0);
+});
+
+test('grifos: gravar, listar por material, limitar retângulos e apagar', () => {
+  const { repo } = fresh();
+  const { board, cards } = buildBoard(SAMPLE_BOARD);
+  const lesson = board.lessons[0];
+  lesson.materials = [{ id: 'm_pdf', type: 'pdf', title: 'Apostila', file: 'a.pdf', url: '', text: '', note: '', starter: false, reason: '', source: 'user' }];
+  repo.createBoardTree(board, cards);
+  repo.saveHighlight({ id: 'h2', lessonId: lesson.id, materialId: 'm_pdf', page: 3, text: 'depois', rects: [[0.1, 0.2, 0.5, 0.03]] });
+  repo.saveHighlight({ id: 'h1', lessonId: lesson.id, materialId: 'm_pdf', page: 1, text: 'antes', rects: [[-1, 2, 'x', 0.5]] });
+  const list = repo.highlightsFor('m_pdf');
+  assert.deepEqual(list.map((x) => x.id), ['h1', 'h2']);
+  assert.deepEqual(list[0].rects, [[0, 1, 0, 0.5]]);
+  repo.deleteHighlight('h1');
+  assert.deepEqual(repo.highlightsFor('m_pdf').map((x) => x.id), ['h2']);
+  repo.setMaterials(lesson.id, []);
+  assert.equal(repo.highlightsFor('m_pdf').length, 0);
+});
