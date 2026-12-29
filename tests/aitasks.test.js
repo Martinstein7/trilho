@@ -110,3 +110,22 @@ test('material grande é cortado e a resposta avisa', async () => {
   const r = await run('quiz', { board, lesson, lessonId: 'l1' });
   assert.deepEqual(r.data.materials, { cut: ['Apostila enorme'], attached: 0 });
 });
+
+test('normalizeWeak exige reforço e pelo menos 2 perguntas válidas', async () => {
+  const { normalizeWeak } = await import('../src/main/aitasks.js');
+  const q = (i) => ({ question: `Q${i}`, options: ['a', 'b', 'c', 'd'], answer: i % 4, explanation: 'e' });
+  const out = normalizeWeak({ content: '## R', questions: [q(0), q(1), q(2), q(3), { question: 'ruim', options: ['a'], answer: 0 }] });
+  assert.equal(out.questions.length, 3);
+  assert.throws(() => normalizeWeak({ content: '', questions: [q(0), q(1)] }), GeminiError);
+  assert.throws(() => normalizeWeak({ content: 'x', questions: [q(0)] }), GeminiError);
+});
+
+test('tarefa weak manda o ponto e as perguntas já vistas', async () => {
+  let sent;
+  const gemini = { json: async (_m, { prompt }) => { sent = prompt; return { content: '## R', questions: [0, 1, 2].map((i) => ({ question: `Q${i}`, options: ['a', 'b', 'c', 'd'], answer: 0, explanation: '' })) }; } };
+  const run = createAiRunner({ gemini, settings: () => ({ textModels: ['m'] }) });
+  const r = await run('weak', { board: { title: 'Mat', level: 'b' }, lesson: { title: 'Vetores', keyPoints: ['Soma'], content: '' }, point: 'Soma de vetores', seen: ['Quanto é 1+1?'] });
+  assert.equal(r.ok, true);
+  assert.match(sent, /ponto fraco dele\):\n"Soma de vetores"/);
+  assert.match(sent, /Quanto é 1\+1\?/);
+});
