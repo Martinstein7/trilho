@@ -37,6 +37,7 @@ const scenarios = [
   { file: 'atalhos.mjs', env: { TRILHO_FAKE_AI: '1' } },
   { file: 'cartoes.mjs' },
   { file: 'exportar.mjs', env: { TRILHO_EXPORT_DIR: '1' } },
+  { file: 'trilha.mjs', env: { TRILHO_FAKE_AI: '1' } },
   // Dados da 0.1 na pasta: a primeira abertura migra para o SQLite.
   // PDFs na pasta de arquivos: um com texto e um sem texto (como escaneado).
   { file: 'materiais-ia.mjs', env: { TRILHO_FAKE_AI: '1' }, setup: (dir) => {
